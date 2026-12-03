@@ -610,6 +610,8 @@ class ChatActivity : BaseActivity() {
             val tvDayHeader: TextView = view.findViewById(R.id.tvDayHeader)
             val cardBubble: com.google.android.material.card.MaterialCardView = view.findViewById(R.id.cardBubble)
             val layoutBubble: android.widget.LinearLayout = view.findViewById(R.id.layoutBubble)
+            val layoutSenderHeader: LinearLayout = view.findViewById(R.id.layoutSenderHeader)
+            val ivSenderAvatar: ImageView = view.findViewById(R.id.ivSenderAvatar)
             val tvSender: TextView = view.findViewById(R.id.tvSender)
             val tvMessage: TextView = view.findViewById(R.id.tvMessage)
             val tvTime: TextView = view.findViewById(R.id.tvTime)
@@ -671,19 +673,24 @@ class ChatActivity : BaseActivity() {
             val frontColor = ColorHelper.getFrontColor(this@ChatActivity)
             val sender = people.find { it.id == msg.senderId }
             val senderColor = sender?.profileColor ?: Color.TRANSPARENT
+
             holder.cardBubble.setCardBackgroundColor(frontColor)
             holder.tvMessage.setTextColor(textColor)
             holder.tvTime.setTextColor(textColor)
             holder.tvTime.alpha = 0.7f
             holder.tvMessage.typeface = android.graphics.Typeface.DEFAULT
+
             val userLikes = msg.safeLikedByMemberIds[currentUser.id] ?: 0
             val likeColor = if (userLikes > 0) ColorHelper.getBtnColor(this@ChatActivity) else (textColor and 0x66FFFFFF.toInt())
             val lpRow = holder.layoutBubbleRow.layoutParams as android.widget.LinearLayout.LayoutParams
-            val lpSender = holder.tvSender.layoutParams as android.widget.LinearLayout.LayoutParams
+            val lpSender =
+                holder.layoutSenderHeader.layoutParams as android.widget.LinearLayout.LayoutParams
+
             if (msg.senderId == currentUser.id) {
                 holder.layoutBubbleRow.gravity = android.view.Gravity.END
                 lpSender.gravity = android.view.Gravity.END
-                holder.tvSender.visibility = View.GONE
+                holder.layoutSenderHeader.visibility = View.GONE
+                holder.ivSenderAvatar.visibility = View.GONE
                 holder.btnLikeLeft.visibility = if (msg.likes > 0) View.VISIBLE else View.GONE
                 holder.btnLikeRight.visibility = View.GONE
                 holder.tvLikesLeft.text = if (msg.likes > 0) msg.likes.toString() else ""
@@ -698,25 +705,58 @@ class ChatActivity : BaseActivity() {
             } else {
                 holder.layoutBubbleRow.gravity = android.view.Gravity.START
                 lpSender.gravity = android.view.Gravity.START
-                holder.tvSender.visibility = if (isGroup) View.VISIBLE else View.GONE
-                holder.tvSender.text = sender?.sysmediaProfile?.displayName ?: sender?.name ?: "Unknown"
+
+                holder.layoutSenderHeader.visibility =
+                    if (isGroup) View.VISIBLE else View.GONE
+
+                holder.ivSenderAvatar.visibility =
+                    if (isGroup && sender != null) View.VISIBLE else View.GONE
+
+                holder.tvSender.text =
+                    sender?.sysmediaProfile?.displayName ?: sender?.name ?: "Unknown"
                 holder.tvSender.setTextColor(textColor)
                 holder.tvSender.alpha = 0.9f
+
+                val senderAvatarUri = sender?.sysmediaProfile?.profilePictureUri
+                    ?.takeIf { it.isNotBlank() }
+                    ?: sender?.profilePictureUri?.takeIf { it.isNotBlank() }
+
+                val senderAvatarColor = sender?.let {
+                    ColorHelper.getUserColor(it.id, it.profileColor)
+                } ?: Color.TRANSPARENT
+
+                if (isGroup && sender != null) {
+                    if (senderAvatarUri != null) {
+                        holder.ivSenderAvatar.load(senderAvatarUri) {
+                            placeholder(android.graphics.drawable.ColorDrawable(senderAvatarColor))
+                            error(android.graphics.drawable.ColorDrawable(senderAvatarColor))
+                        }
+                    } else {
+                        holder.ivSenderAvatar.setImageDrawable(
+                            android.graphics.drawable.ColorDrawable(senderAvatarColor)
+                        )
+                    }
+                }
+
                 holder.btnLikeLeft.visibility = View.GONE
-                holder.btnLikeRight.visibility = if (msg.likes > 0) View.VISIBLE else View.GONE
+                holder.btnLikeRight.visibility =
+                    if (msg.likes > 0) View.VISIBLE else View.GONE
                 holder.tvLikesRight.text = if (msg.likes > 0) msg.likes.toString() else " "
                 holder.tvLikesRight.setTextColor(likeColor)
                 holder.ivLikeRight.setColorFilter(likeColor)
-                holder.btnLikeRight.setOnClickListener { handleLikeClick(msg, position) }
+                holder.btnLikeRight.setOnClickListener {
+                    handleLikeClick(msg, position)
+                }
                 holder.viewColorLineTop.visibility = View.VISIBLE
                 holder.viewColorLineTop.setBackgroundColor(senderColor)
                 holder.viewColorLineSide.visibility = View.VISIBLE
                 holder.viewColorLineSide.setBackgroundColor(senderColor)
                 holder.viewColorLineSideRight.visibility = View.GONE
             }
+
             holder.layoutBubbleRow.layoutParams = lpRow
             holder.cardBubble.radius = (16 * density)
-            holder.tvSender.layoutParams = lpSender
+            holder.layoutSenderHeader.layoutParams = lpSender
             MediaEmbedHelper.addEmbedsToContainer(holder.mediaEmbedContainer, msg.content)
             if (msg.replyToId != null) {
                 val allDMsJson = getSharedPreferences("my_app", MODE_PRIVATE).getString("sysmedia_dms", "[]")
