@@ -59,6 +59,8 @@ class WhoAmIActivity : BaseActivity() {
     private var rankingRunnable: Runnable? = null
     private var cachedPersonActivityStats: Map<String, Map<String, Pair<Float, Int>>>? = null
     private var cachedMaxActivityCounts: Map<String, Int>? = null
+    private var hasSkippedInitialResume = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_who_am_i)
@@ -86,6 +88,26 @@ class WhoAmIActivity : BaseActivity() {
         renderAll()
         triggerRankingUpdate(immediate = true)
     }
+
+    override fun onResume() {
+        super.onResume()
+
+        if (!hasSkippedInitialResume) {
+            hasSkippedInitialResume = true
+            return
+        }
+
+        people = MemberHelper.loadAllPeople(this)
+            .filter { !it.isArchived && !it.isSysmediaOnly }
+        moodEntries = loadMoodEntries()
+
+        cachedPersonActivityStats = null
+        cachedMaxActivityCounts = null
+
+        renderAll(etActivitySearch.text.toString())
+        triggerRankingUpdate(immediate = true)
+    }
+
 
     private fun triggerRankingUpdate(immediate: Boolean = false) {
         rankingRunnable?.let { handler.removeCallbacks(it) }

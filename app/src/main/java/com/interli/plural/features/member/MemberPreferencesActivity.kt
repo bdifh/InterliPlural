@@ -29,6 +29,8 @@ class MemberPreferencesActivity : BaseActivity() {
     private val gson = Gson()
     private lateinit var cardsContainer: LinearLayout
     private lateinit var etActivitySearch: EditText
+    private var hasSkippedInitialResume = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_member_preferences)
@@ -52,6 +54,24 @@ class MemberPreferencesActivity : BaseActivity() {
         })
         renderAll()
     }
+
+    override fun onResume() {
+        super.onResume()
+
+        if (!hasSkippedInitialResume) {
+            hasSkippedInitialResume = true
+            return
+        }
+
+        people = MemberHelper.loadAllPeople(this)
+        person = people.find { it.id == personId } ?: run {
+            finish()
+            return
+        }
+
+        renderAll(etActivitySearch.text.toString())
+    }
+
     private fun loadMoodActivityGroups(): List<MoodActivity.ActivityGroup> {
         val prefs = getSharedPreferences("my_app", MODE_PRIVATE)
         val json = prefs.getString("activity_groups", "[]") ?: "[]"

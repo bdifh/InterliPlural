@@ -2684,6 +2684,8 @@ private var pendingPdfSelections: BooleanArray? = null
 
             if (checked[2]) { // Mood
                 remove("mood_entries")
+                remove("activity_groups")
+                remove("collapsed_mood_groups")
                 spSettings.edit().remove("saved_mood_themes").apply()
             }
 
