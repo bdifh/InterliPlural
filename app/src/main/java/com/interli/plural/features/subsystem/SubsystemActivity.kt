@@ -127,6 +127,9 @@ class SubsystemGroupAdapter(
 
     override fun onBindViewHolder(holder: GroupViewHolder, position: Int) {
         val group = groups[position]
+        holder.headerDivider.setBackgroundColor(
+            group.profileColor ?: ColorHelper.getBtnColor(context)
+        )
         val textColor = ColorHelper.getTextColor(context)
 
         holder.groupCard.setCardBackgroundColor(ColorHelper.getBgColor(context))
@@ -192,6 +195,7 @@ class SubsystemGroupAdapter(
     class GroupViewHolder(v: View) : RecyclerView.ViewHolder(v) {
         val groupCard: MaterialCardView = v.findViewById(R.id.groupCard)
         val tvName: TextView = v.findViewById(R.id.tvGroupName)
+        val headerDivider: View = v.findViewById(R.id.subsystemHeaderDivider)
         val btnToggleGroupBodyFront: Button = v.findViewById(R.id.btnToggleGroupBodyFront)
         val tvFrontStatus: TextView = v.findViewById(R.id.tvGroupFrontStatus)
         val frontCard: MaterialCardView = v.findViewById(R.id.frontBarCard)
