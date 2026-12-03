@@ -6,8 +6,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -24,7 +22,6 @@ import com.interli.plural.features.sysmedia.SysmediaNotificationHelper
 import com.interli.plural.Group
 import com.interli.plural.Person
 import com.interli.plural.R
-import com.interli.plural.SysmediaProfile
 import com.interli.plural.core.DialogHelper
 import com.interli.plural.core.MarkdownHighlight
 import io.noties.markwon.Markwon
@@ -137,6 +134,7 @@ class ChatActivity : BaseActivity() {
             setHintTextColor(textColor and 0x88FFFFFF.toInt())
         }
         findViewById<ImageButton>(R.id.btnAddChatMedia).setColorFilter(textColor)
+        updateActiveAccountAvatar()
         markwon = Markwon.builder(this)
             .usePlugin(io.noties.markwon.ext.tables.TablePlugin.create(this))
             .usePlugin(io.noties.markwon.image.coil.CoilImagesPlugin.create(this))
@@ -162,6 +160,45 @@ class ChatActivity : BaseActivity() {
             tvChatName.text = otherUser?.sysmediaProfile?.displayName ?: otherUser?.name ?: "User"
             val avatarUri = otherUser?.sysmediaProfile?.profilePictureUri ?: otherUser?.profilePictureUri
             if (avatarUri != null) ivChatAvatar.load(avatarUri) else ivChatAvatar.setImageResource(R.drawable.ic_stat_name)
+        }
+    }
+
+    private fun updateActiveAccountAvatar() {
+        val avatar = findViewById<ImageView>(R.id.ivActiveChatAccount)
+
+        if (!isGroup) {
+            avatar.visibility = View.GONE
+            return
+        }
+
+        avatar.visibility = View.VISIBLE
+
+        val displayName = currentUser.sysmediaProfile?.displayName
+            ?.takeIf { it.isNotBlank() }
+            ?: currentUser.name
+
+        avatar.contentDescription =
+            getString(R.string.active_account_avatar, displayName)
+
+        val fallbackColor = ColorHelper.getUserColor(
+            currentUser.id,
+            currentUser.profileColor
+        )
+
+        val avatarUri = currentUser.sysmediaProfile?.profilePictureUri
+            ?.takeIf { it.isNotBlank() }
+            ?: currentUser.profilePictureUri?.takeIf { it.isNotBlank() }
+
+        if (avatarUri == null) {
+            avatar.setImageDrawable(
+                android.graphics.drawable.ColorDrawable(fallbackColor)
+            )
+        } else {
+            avatar.load(avatarUri) {
+                crossfade(true)
+                placeholder(android.graphics.drawable.ColorDrawable(fallbackColor))
+                error(android.graphics.drawable.ColorDrawable(fallbackColor))
+            }
         }
     }
 
@@ -283,6 +320,7 @@ class ChatActivity : BaseActivity() {
             adapter = ChatAdapter(messages)
             recyclerView.adapter = adapter
             updateHeader()
+            updateActiveAccountAvatar()
             markMessagesAsRead()
 
             if (messages.isNotEmpty()) {

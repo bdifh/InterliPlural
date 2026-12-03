@@ -158,6 +158,17 @@
                 android:visibility="gone"
                 app:tint="#075E54" />
 
+            <ImageView
+                    android:id="@+id/ivActiveChatAccount"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_circle_avatar"
+                    android:clipToOutline="true"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="@string/active_account_avatar"
+                    android:visibility="gone" />
+
             <EditText
                 android:id="@+id/etChatMessage"
                 android:layout_width="0dp"
