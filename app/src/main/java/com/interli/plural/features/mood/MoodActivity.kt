@@ -402,6 +402,8 @@ class MoodActivity : BaseActivity() {
             card.addView(groupLayout)
             activityGroupsContainer.addView(card)
         }
+
+        applySelectedFontToView(activityGroupsContainer)
     }
 
     private fun showMemberSelectionDialog() {
