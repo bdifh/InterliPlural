@@ -469,7 +469,7 @@ class RelationsActivity : BaseActivity() {
         toolbar.addView(spinner, lp)
         val cbSmartLayout = CheckBox(this).apply {
             tag = "cbSmartLayout"
-            text = "Smart"
+            text = getString(R.string.relationship_dynamic_spacing)
             isChecked = relationsData.smartLayoutEnabled
             setTextColor(ColorHelper.getTextColor(this@RelationsActivity))
             setOnCheckedChangeListener { _, isChecked ->

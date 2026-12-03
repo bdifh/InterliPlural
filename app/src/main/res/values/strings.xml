@@ -918,4 +918,6 @@
     <string name="font_family_noto_serif">Noto Serif</string>
     <string name="font_preview_sample">Hello Interli user! Fontstest 0123456789</string>
     <string name="active_account_avatar">Active account: %1$s</string>
+    <string name="stats_person_duration_with_days">%1$s: %2$dd %3$dh %4$dm</string>
+    <string name="relationship_dynamic_spacing">Dynamic Spacing</string>
 </resources>

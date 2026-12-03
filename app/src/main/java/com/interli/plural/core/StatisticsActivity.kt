@@ -449,7 +449,7 @@ class StatisticsActivity : BaseActivity() {
                 setPadding(0, 0, 0, 16.dpToPx())
             }
             val label = TextView(this).apply {
-                text = getString(R.string.stats_person_duration, name, hours, minutes)
+                text = formatPersonDuration(name, durationMs)
                 setTextColor(ColorHelper.getTextColor(this@StatisticsActivity))
                 textSize = 14f
             }
@@ -662,7 +662,7 @@ class StatisticsActivity : BaseActivity() {
                 setPadding(0, 0, 0, 16.dpToPx())
             }
             val label = TextView(this).apply {
-                text = getString(R.string.stats_person_duration, name, hours, minutes)
+                text = formatPersonDuration(name, avgMs)
                 setTextColor(ColorHelper.getTextColor(this@StatisticsActivity))
                 textSize = 14f
             }
@@ -685,4 +685,29 @@ class StatisticsActivity : BaseActivity() {
         }
     }
     private fun Int.dpToPx(): Int = (this * resources.displayMetrics.density).toInt()
+
+    private fun formatPersonDuration(name: String, durationMs: Long): String {
+        val totalMinutes = durationMs / (1000L * 60L)
+        val days = (totalMinutes / (24L * 60L)).toInt()
+        val hours = ((totalMinutes / 60L) % 24L).toInt()
+        val minutes = (totalMinutes % 60L).toInt()
+
+        return if (days > 0) {
+            getString(
+                R.string.stats_person_duration_with_days,
+                name,
+                days,
+                hours,
+                minutes
+            )
+        } else {
+            val totalHours = (totalMinutes / 60L).toInt()
+            getString(
+                R.string.stats_person_duration,
+                name,
+                totalHours,
+                minutes
+            )
+        }
+    }
 }
