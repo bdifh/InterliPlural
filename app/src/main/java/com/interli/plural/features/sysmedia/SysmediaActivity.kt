@@ -667,6 +667,9 @@ class SysmediaActivity : BaseActivity() {
                 if (isExpanded) R.string.action_read_less else R.string.action_read_more
             )
 
+            holder.btnReadMore.setTextColor(ColorHelper.getBtnColor(this@SysmediaActivity))
+
+
             holder.btnReadMore.setOnClickListener {
                 val adapterPosition = holder.bindingAdapterPosition
                 if (adapterPosition != RecyclerView.NO_POSITION) {

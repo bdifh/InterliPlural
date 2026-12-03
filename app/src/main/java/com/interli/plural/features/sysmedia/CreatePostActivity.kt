@@ -96,6 +96,7 @@ class CreatePostActivity : BaseActivity() {
         val etContent = findViewById<EditText>(R.id.etContent)
 
         val btnReadMore = findViewById<MaterialButton>(R.id.btnReadMore)
+        btnReadMore.setTextColor(ColorHelper.getBtnColor(this))
 
         btnReadMore.setOnClickListener {
             val currentText = etContent.text.toString()
