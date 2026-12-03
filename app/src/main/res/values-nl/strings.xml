@@ -782,9 +782,10 @@
     <string name="action_change_font">Lettertype wijzigen</string>
     <string name="font_family_title">Kies een lettertype</string>
     <string name="font_family_system">Standaard van telefoon</string>
-    <string name="font_family_sans">Schreefloos</string>
-    <string name="font_family_serif">Met schreef</string>
-    <string name="font_family_monospace">Monospace</string>
-    <string name="font_family_condensed">Schreefloos smal</string>
+    <string name="font_family_atkinson">Atkinson Hyperlegible</string>
+    <string name="font_family_noto_sans">Noto Sans</string>
+    <string name="font_family_noto_serif">Noto Serif</string>
+    <string name="font_preview_sample">Hallo Interli gebruiker! lettertype test 0123456789</string>
     <string name="active_account_avatar">Actief account: %1$s</string>
+
 </resources>

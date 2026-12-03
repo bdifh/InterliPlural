@@ -5,21 +5,34 @@ import android.graphics.Typeface
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.res.ResourcesCompat
+import com.interli.plural.R
 
 object FontHelper {
 
     fun typeface(context: Context, style: Int = Typeface.NORMAL): Typeface {
         val family = context
             .getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
-            .getString("font_family", "system")
+            .getString("font_family", "system") ?: "system"
 
-        val baseTypeface = when (family) {
-            "sans" -> Typeface.create("sans-serif", Typeface.NORMAL)
-            "serif" -> Typeface.create("serif", Typeface.NORMAL)
-            "monospace" -> Typeface.create("monospace", Typeface.NORMAL)
-            "condensed" -> Typeface.create("sans-serif-condensed", Typeface.NORMAL)
-            else -> Typeface.DEFAULT
+        return typefaceForFamily(context, family, style)
+    }
+
+    fun typefaceForFamily(
+        context: Context,
+        family: String,
+        style: Int = Typeface.NORMAL
+    ): Typeface {
+        val fontResource = when (family) {
+            "atkinson" -> R.font.atkinson_hyperlegible
+            "noto_sans", "sans" -> R.font.noto_sans
+            "noto_serif", "serif" -> R.font.noto_serif
+            else -> null
         }
+
+        val baseTypeface = fontResource?.let {
+            ResourcesCompat.getFont(context, it)
+        } ?: Typeface.DEFAULT
 
         return Typeface.create(baseTypeface, style)
     }

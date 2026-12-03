@@ -150,7 +150,9 @@ class SettingsActivity : BaseActivity() {
         }
         findViewById<Button>(R.id.btnChangeLanguage).setOnClickListener { showLanguageDialog() }
         findViewById<Button>(R.id.btnChangeFontSize).setOnClickListener { showFontSizeDialog() }
-        findViewById<Button>(R.id.btnChangeFont).setOnClickListener { showFontFamilyDialog() }
+        findViewById<Button>(R.id.btnChangeFont).setOnClickListener {
+            startActivity(android.content.Intent(this, FontSettingsActivity::class.java))
+        }
         findViewById<Button>(R.id.btnChangeStartPage).setOnClickListener { showStartPageDialog() }
         findViewById<Button>(R.id.btnManagePages).setOnClickListener { showManagePagesDialog() }
         findViewById<Button>(R.id.btnManageNotifications).setOnClickListener { showNotificationSettingsDialog() }
@@ -2505,7 +2507,7 @@ private var pendingPdfSelections: BooleanArray? = null
         }
         fun updatePreview(progress: Int) {
             val mult = 0.75f + (progress / 100f)
-            tvPreview.textSize = 16f * mult
+            tvPreview.textSize = 16f * (mult / currentMult)
             tvPreview.text = "Preview: ${(mult * 100).toInt()}%"
         }
         updatePreview(seekBar.progress)
@@ -2533,18 +2535,34 @@ private var pendingPdfSelections: BooleanArray? = null
 
     private fun showFontFamilyDialog() {
         val preferenceName = "font_family"
-        val values = arrayOf("system", "sans", "serif", "monospace", "condensed")
+
+        val values = arrayOf(
+            "system",
+            "atkinson",
+            "noto_sans",
+            "noto_serif"
+        )
+
         val options = arrayOf(
             getString(R.string.font_family_system),
-            getString(R.string.font_family_sans),
-            getString(R.string.font_family_serif),
-            getString(R.string.font_family_monospace),
-            getString(R.string.font_family_condensed)
+            getString(R.string.font_family_atkinson),
+            getString(R.string.font_family_noto_sans),
+            getString(R.string.font_family_noto_serif)
         )
 
         val sharedPref = getSharedPreferences("settings_prefs", MODE_PRIVATE)
-        val savedValue = sharedPref.getString(preferenceName, "system") ?: "system"
-        val selectedIndex = values.indexOf(savedValue).takeIf { it >= 0 } ?: 0
+
+        val savedValue = when (
+            sharedPref.getString(preferenceName, "system")
+        ) {
+            "sans" -> "noto_sans"
+            "serif" -> "noto_serif"
+            "system", "atkinson", "noto_sans", "noto_serif" ->
+                sharedPref.getString(preferenceName, "system") ?: "system"
+            else -> "system"
+        }
+
+        val selectedIndex = values.indexOf(savedValue).coerceAtLeast(0)
 
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle(R.string.font_family_title)

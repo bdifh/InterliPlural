@@ -299,6 +299,11 @@
             android:exported="false" />
 
         <activity
+                android:name=".core.FontSettingsActivity"
+                android:exported="false"
+                android:parentActivityName=".core.SettingsActivity" />
+
+        <activity
             android:name=".features.health.EatenTimelineActivity"
             android:label="@string/eaten_timeline_title"
             android:parentActivityName=".features.health.HealthActivity"

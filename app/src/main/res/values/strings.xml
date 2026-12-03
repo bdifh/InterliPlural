@@ -913,9 +913,9 @@
     <string name="action_change_font">Change Font</string>
     <string name="font_family_title">Choose Font</string>
     <string name="font_family_system">Phone default</string>
-    <string name="font_family_sans">Sans-serif</string>
-    <string name="font_family_serif">Serif</string>
-    <string name="font_family_monospace">Monospace</string>
-    <string name="font_family_condensed">Sans-serif condensed</string>
+    <string name="font_family_atkinson">Atkinson Hyperlegible</string>
+    <string name="font_family_noto_sans">Noto Sans</string>
+    <string name="font_family_noto_serif">Noto Serif</string>
+    <string name="font_preview_sample">Hello Interli user! Fontstest 0123456789</string>
     <string name="active_account_avatar">Active account: %1$s</string>
 </resources>
