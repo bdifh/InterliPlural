@@ -323,8 +323,8 @@ object ColorHelper {
     private fun computeEffectiveTheme(context: android.content.Context): AppTheme? {
         val sp = context.getSharedPreferences("my_app", android.content.Context.MODE_PRIVATE)
         val settingsSp = context.getSharedPreferences("settings_prefs", android.content.Context.MODE_PRIVATE)
-        val peopleJson = sp.getString("people_list", null) ?: return null
-        val sessionsJson = sp.getString("sessions_list", null) ?: return null
+        val peopleJson = sp.getString("people_list", "[]") ?: "[]"
+        val sessionsJson = sp.getString("sessions_list", "[]") ?: "[]"
         val gson = Gson()
         return try {
             val peopleType = object : TypeToken<MutableList<Person>>() {}.type
@@ -398,8 +398,8 @@ object ColorHelper {
     fun getEffectiveMoodTheme(context: android.content.Context): MoodTheme? {
         val sp = context.getSharedPreferences("my_app", android.content.Context.MODE_PRIVATE)
         val settingsSp = context.getSharedPreferences("settings_prefs", android.content.Context.MODE_PRIVATE)
-        val peopleJson = sp.getString("people_list", null) ?: return null
-        val sessionsJson = sp.getString("sessions_list", null) ?: return null
+        val peopleJson = sp.getString("people_list", "[]") ?: "[]"
+        val sessionsJson = sp.getString("sessions_list", "[]") ?: "[]"
         val gson = Gson()
         return try {
             val peopleType = object : TypeToken<MutableList<Person>>() {}.type

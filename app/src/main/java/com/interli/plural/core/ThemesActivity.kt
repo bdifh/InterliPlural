@@ -317,7 +317,7 @@ class ThemesActivity : BaseActivity() {
         val myPeople = people.filter { it.linkedThemeId == theme.id }
         if (myCombos.isEmpty() && myPeople.isEmpty()) return
         val items = mutableListOf<String>()
-        myPeople.forEach { items.add("${getString(R.string.label_person)}: ${it.name}") }
+        myPeople.forEach { items.add("${getString(R.string.label_person)} ${it.name}") }
         myCombos.forEach { combo ->
             val names = combo.memberIds.map { id -> people.find { it.id == id }?.name ?: getString(R.string.deleted_member) }.joinToString(" + ")
             items.add("${getString(R.string.stats_co_fronting)}: $names")
@@ -512,7 +512,7 @@ class ThemesActivity : BaseActivity() {
                 combo.memberIds.map { id -> people.find { it.id == id }?.name ?: getString(R.string.deleted_member) }.joinToString(" + ")
             }
             val details = mutableListOf<String>()
-            if (linkedMembers.isNotEmpty()) details.add("${getString(R.string.label_person)}: ${linkedMembers.joinToString(", ")}")
+            if (linkedMembers.isNotEmpty()) details.add("${getString(R.string.label_person)} ${linkedMembers.joinToString(", ")}")
             if (linkedCombos.isNotEmpty()) details.add("${getString(R.string.stats_co_fronting)}: ${linkedCombos.joinToString(" | ")}")
             if (details.isNotEmpty()) {
                 holder.tvLinkedDetails.visibility = View.VISIBLE

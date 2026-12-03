@@ -274,6 +274,24 @@ object BackupHelper {
                     person.sourcePictureUri = newSourceUri
                     changed = true
                 }
+
+                person.sysmediaProfile?.let { sysmediaProfile ->
+                    val newSysmediaProfileUri =
+                        rebaseFileUri(context, sysmediaProfile.profilePictureUri)
+
+                    if (newSysmediaProfileUri != sysmediaProfile.profilePictureUri) {
+                        sysmediaProfile.profilePictureUri = newSysmediaProfileUri
+                        changed = true
+                    }
+
+                    val newSysmediaSourceUri =
+                        rebaseFileUri(context, sysmediaProfile.sourcePictureUri)
+
+                    if (newSysmediaSourceUri != sysmediaProfile.sourcePictureUri) {
+                        sysmediaProfile.sourcePictureUri = newSysmediaSourceUri
+                        changed = true
+                    }
+                }
             }
 
             if (changed) {
