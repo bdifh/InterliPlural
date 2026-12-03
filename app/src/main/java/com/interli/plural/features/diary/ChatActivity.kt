@@ -168,40 +168,132 @@ class ChatActivity : BaseActivity() {
     private fun showSwitchActiveUserDialog() {
         val participants = if (isGroup) {
             val group = chatGroups.find { it.id == chatId }
-            people.filter { group?.participantIds?.contains(it.id) == true && !it.isArchived }
+            people.filter {
+                group?.participantIds?.contains(it.id) == true && !it.isArchived
+            }
         } else {
-            people.filter { (it.id == currentUser.id || it.id == chatId) && !it.isArchived }
+            people.filter {
+                (it.id == currentUser.id || it.id == chatId) && !it.isArchived
+            }
         }
 
         if (participants.isEmpty()) return
 
-        val names = participants.map { it.sysmediaProfile?.displayName ?: it.name }.toTypedArray()
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle(R.string.action_switch_account)
-            .setItems(names) { _, which ->
-                val selectedUser = participants[which]
+        val searchField = EditText(this).apply {
+            hint = getString(R.string.tab_search)
+            setSingleLine(true)
+            setTextColor(ColorHelper.getTextColor(this@ChatActivity))
+            setHintTextColor(
+                ColorHelper.getTextColor(this@ChatActivity) and 0x88FFFFFF.toInt()
+            )
+        }
 
+        val listView = ListView(this)
 
-                if (!isGroup && selectedUser.id != currentUser.id) {
-                    val oldMeId = currentUser.id
-                    currentUser = selectedUser
-                    chatId = oldMeId
-                } else {
-                    currentUser = selectedUser
-                }
+        val accountAdapter = object : ArrayAdapter<Person>(
+            this,
+            android.R.layout.simple_list_item_1,
+            participants.toMutableList()
+        ) {
+            override fun getView(
+                position: Int,
+                convertView: View?,
+                parent: ViewGroup
+            ): View {
+                val row = super.getView(position, convertView, parent) as TextView
+                val person = getItem(position)
 
-                loadData()
-                filterMessages()
-                adapter = ChatAdapter(messages)
-                recyclerView.adapter = adapter
-                updateHeader()
-
-                markMessagesAsRead()
-                if (messages.isNotEmpty()) {
-                    recyclerView.scrollToPosition(messages.size - 1)
-                }
+                row.text = person?.sysmediaProfile?.displayName ?: person?.name.orEmpty()
+                row.setTextColor(ColorHelper.getTextColor(this@ChatActivity))
+                return row
             }
-            .show()
+        }
+
+        listView.adapter = accountAdapter
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(16.dpToPx(), 8.dpToPx(), 16.dpToPx(), 8.dpToPx())
+            addView(
+                searchField,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+            addView(
+                listView,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    360.dpToPx()
+                )
+            )
+        }
+
+        searchField.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(
+                s: CharSequence?,
+                start: Int,
+                count: Int,
+                after: Int
+            ) {}
+
+            override fun onTextChanged(
+                s: CharSequence?,
+                start: Int,
+                before: Int,
+                count: Int
+            ) {
+                val query = s?.toString()?.trim().orEmpty()
+
+                val matches = participants.filter { person ->
+                    person.name.contains(query, ignoreCase = true) ||
+                            person.sysmediaProfile?.displayName
+                                ?.contains(query, ignoreCase = true) == true ||
+                            person.sysmediaProfile?.handle
+                                ?.contains(query, ignoreCase = true) == true
+                }
+
+                accountAdapter.clear()
+                accountAdapter.addAll(matches)
+            }
+
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.action_switch_account)
+            .setView(content)
+            .create()
+
+        listView.setOnItemClickListener { _, _, position, _ ->
+            val selectedUser = accountAdapter.getItem(position)
+                ?: return@setOnItemClickListener
+
+            if (!isGroup && selectedUser.id != currentUser.id) {
+                val oldMeId = currentUser.id
+                currentUser = selectedUser
+                chatId = oldMeId
+            } else {
+                currentUser = selectedUser
+            }
+
+            loadData()
+            filterMessages()
+            adapter = ChatAdapter(messages)
+            recyclerView.adapter = adapter
+            updateHeader()
+            markMessagesAsRead()
+
+            if (messages.isNotEmpty()) {
+                recyclerView.scrollToPosition(messages.size - 1)
+            }
+
+            dialog.dismiss()
+        }
+
+        dialog.show()
+        ColorHelper.styleAlertDialog(dialog, this)
     }
 
     private fun loadData() {
