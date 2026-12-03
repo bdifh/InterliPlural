@@ -586,7 +586,9 @@ object DialogHelper {
         includeArchived: Boolean = false,
         onSelectionConfirmed: (List<String>) -> Unit
     ) {
-        val sortedPeople = MemberHelper.getSortedPeople(allPeople, groups, includeArchived)
+        val sortedPeople = MemberHelper
+            .getSortedPeople(allPeople, groups, includeArchived)
+            .distinctBy { it.id }
         val selectedIds = initiallySelectedIds.toMutableList()
         val view = LayoutInflater.from(context).inflate(R.layout.dialog_member_selection, null)
         val etSearch = view.findViewById<EditText>(R.id.etSearch)
