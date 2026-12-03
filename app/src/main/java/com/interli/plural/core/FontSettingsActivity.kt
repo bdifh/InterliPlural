@@ -3,6 +3,13 @@ package com.interli.plural.core
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.edit
+import com.google.android.material.button.MaterialButton
+import java.io.File
+import android.provider.OpenableColumns
 import android.view.View
 import android.view.Gravity
 import android.view.ViewGroup
@@ -22,6 +29,9 @@ class FontSettingsActivity : BaseActivity() {
     private lateinit var toolbar: MaterialToolbar
     private lateinit var titleView: TextView
     private lateinit var cardContainer: LinearLayout
+    private lateinit var uploadButton: MaterialButton
+    private lateinit var supportInfoView: TextView
+    private lateinit var fontInspirationLink: TextView
 
     private val families = listOf(
         "system" to R.string.font_family_system,
@@ -34,6 +44,13 @@ class FontSettingsActivity : BaseActivity() {
     private val radioButtons = mutableMapOf<String, RadioButton>()
     private val previews = mutableMapOf<String, TextView>()
 
+    private val fontPicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                importCustomFont(uri)
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_font_settings)
@@ -42,9 +59,49 @@ class FontSettingsActivity : BaseActivity() {
         toolbar = findViewById(R.id.topAppBar)
         titleView = findViewById(R.id.tvFontSettingsTitle)
         cardContainer = findViewById(R.id.fontCardsContainer)
+        supportInfoView = findViewById(R.id.tvFontUploadInfo)
+        fontInspirationLink = findViewById(R.id.tvFontInspirationLink)
+        uploadButton = findViewById(R.id.btnUploadFont)
+
+        fontInspirationLink.setOnClickListener {
+            startActivity(
+                android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    Uri.parse("https://www.dafont.com/")
+                )
+            )
+        }
+
+        uploadButton.setOnClickListener {
+            fontPicker.launch(
+                arrayOf(
+                    "font/ttf",
+                    "font/otf",
+                    "application/x-font-ttf",
+                    "application/x-font-opentype"
+                )
+            )
+        }
 
         families.forEach { (familyKey, labelResource) ->
             cardContainer.addView(createFontCard(familyKey, labelResource))
+        }
+
+        val preferences = getSharedPreferences("settings_prefs", MODE_PRIVATE)
+        val savedFontPath = preferences.getString("custom_font_path", null)
+        val savedFontName = preferences.getString("custom_font_name", null)
+
+        if (
+            !savedFontPath.isNullOrBlank() &&
+            File(savedFontPath).isFile
+        ) {
+            val displayName = getString(
+                R.string.font_uploaded_named,
+                savedFontName ?: getString(R.string.font_family_custom)
+            )
+            cardContainer.addView(
+                createFontCard("custom", R.string.font_family_custom, displayName)
+            )
         }
 
         setupNavigationDrawer()
@@ -61,7 +118,8 @@ class FontSettingsActivity : BaseActivity() {
 
     private fun createFontCard(
         familyKey: String,
-        labelResource: Int
+        labelResource: Int,
+        labelOverride: String? = null
     ): MaterialCardView {
         val card = MaterialCardView(this).apply {
             radius = dp(12).toFloat()
@@ -75,7 +133,7 @@ class FontSettingsActivity : BaseActivity() {
         }
 
         val radioButton = RadioButton(this).apply {
-            text = getString(labelResource)
+            text = labelOverride ?: getString(labelResource)
             textSize = 18f
             buttonTintList = ColorStateList.valueOf(ColorHelper.getBtnColor(this@FontSettingsActivity))
         }
@@ -137,15 +195,106 @@ class FontSettingsActivity : BaseActivity() {
         val selectedFamily = getSharedPreferences("settings_prefs", MODE_PRIVATE)
             .getString("font_family", "system") ?: "system"
 
-        families.forEach { (familyKey, _) ->
-            radioButtons[familyKey]?.isChecked = familyKey == selectedFamily
+        radioButtons.forEach { (familyKey, radioButton) ->
+            radioButton.isChecked = familyKey == selectedFamily
         }
     }
 
     private fun applyPreviewFonts() {
-        families.forEach { (familyKey, _) ->
-            previews[familyKey]?.typeface =
-                FontHelper.typefaceForFamily(this, familyKey)
+        previews.forEach { (familyKey, preview) ->
+            preview.typeface = FontHelper.typefaceForFamily(this, familyKey)
+        }
+    }
+
+    private fun importCustomFont(uri: Uri) {
+        val originalName = getFontDisplayName(uri) ?: "custom-font.ttf"
+        val extension = originalName.substringAfterLast('.', "").lowercase()
+
+        if (extension != "ttf" && extension != "otf") {
+            Toast.makeText(
+                this,
+                R.string.font_upload_invalid,
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val fontDirectory = File(filesDir, "custom_fonts")
+        if (!fontDirectory.exists() && !fontDirectory.mkdirs()) {
+            Toast.makeText(
+                this,
+                R.string.font_upload_failed,
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val newFontFile = File(
+            fontDirectory,
+            "font_${System.currentTimeMillis()}.$extension"
+        )
+
+        try {
+            val input = contentResolver.openInputStream(uri)
+                ?: throw IllegalStateException("Could not open font file")
+
+            input.use { inputStream ->
+                newFontFile.outputStream().use { outputStream ->
+                    inputStream.copyTo(outputStream)
+                }
+            }
+
+            Typeface.createFromFile(newFontFile)
+        } catch (exception: Exception) {
+            newFontFile.delete()
+            Toast.makeText(
+                this,
+                R.string.font_upload_failed,
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val preferences = getSharedPreferences("settings_prefs", MODE_PRIVATE)
+        val previousFontPath = preferences.getString("custom_font_path", null)
+
+        preferences.edit {
+            putString("custom_font_path", newFontFile.absolutePath)
+            putString("custom_font_name", originalName)
+            putString("font_family", "custom")
+        }
+
+        if (
+            !previousFontPath.isNullOrBlank() &&
+            previousFontPath != newFontFile.absolutePath
+        ) {
+            File(previousFontPath).delete()
+        }
+
+        Toast.makeText(
+            this,
+            R.string.font_upload_success,
+            Toast.LENGTH_SHORT
+        ).show()
+
+        recreate()
+    }
+
+    private fun getFontDisplayName(uri: Uri): String? {
+        val cursor = contentResolver.query(
+            uri,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )
+
+        return cursor?.use {
+            if (it.moveToFirst()) {
+                it.getString(0)
+            } else {
+                null
+            }
         }
     }
 
@@ -159,6 +308,11 @@ class FontSettingsActivity : BaseActivity() {
 
         toolbar.setBackgroundColor(backgroundColor)
         titleView.setTextColor(textColor)
+        supportInfoView.setTextColor(textColor)
+        fontInspirationLink.setTextColor(buttonColor)
+
+        uploadButton.backgroundTintList = ColorStateList.valueOf(buttonColor)
+        uploadButton.setTextColor(ColorHelper.getBtnTextColor(this))
         toolbar.setNavigationIconTint(textColor)
 
         cards.forEach { (familyKey, card) ->

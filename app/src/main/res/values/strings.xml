@@ -917,6 +917,14 @@
     <string name="font_family_noto_sans">Noto Sans</string>
     <string name="font_family_noto_serif">Noto Serif</string>
     <string name="font_preview_sample">Hello Interli user! Fontstest 0123456789</string>
+    <string name="font_family_custom">Uploaded font</string>
+    <string name="font_uploaded_named">Uploaded: %1$s</string>
+    <string name="font_upload_button">Upload a font</string>
+    <string name="font_upload_success">Font uploaded and selected.</string>
+    <string name="font_upload_invalid">Choose a .ttf or .otf font file.</string>
+    <string name="font_upload_failed">This font file could not be loaded.</string>
+    <string name="font_upload_supported_info">Supported files: .ttf and .otf. ZIP files are not supported. For fonts visit:</string>
+    <string name="font_upload_inspiration">www.dafont.com</string>
     <string name="active_account_avatar">Active account: %1$s</string>
     <string name="stats_person_duration_with_days">%1$s: %2$dd %3$dh %4$dm</string>
     <string name="relationship_dynamic_spacing">Dynamic Spacing</string>

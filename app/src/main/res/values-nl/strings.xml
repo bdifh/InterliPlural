@@ -786,6 +786,14 @@
     <string name="font_family_noto_sans">Noto Sans</string>
     <string name="font_family_noto_serif">Noto Serif</string>
     <string name="font_preview_sample">Hallo Interli gebruiker! lettertype test 0123456789</string>
+    <string name="font_family_custom">Eigen lettertype</string>
+    <string name="font_uploaded_named">Geüpload: %1$s</string>
+    <string name="font_upload_button">Lettertype uploaden</string>
+    <string name="font_upload_success">Lettertype geüpload en geselecteerd.</string>
+    <string name="font_upload_invalid">Kies een .ttf- of .otf-lettertypebestand.</string>
+    <string name="font_upload_failed">Dit lettertypebestand kan niet worden geladen.</string>
+    <string name="font_upload_supported_info">Ondersteunde bestanden: .ttf en .otf. ZIP-bestanden worden niet ondersteund. Voor lettertypes kan je terecht bij:</string>
+    <string name="font_upload_inspiration">www.dafont.com</string>
     <string name="active_account_avatar">Actief account: %1$s</string>
     <string name="stats_person_duration_with_days">%1$s: %2$dd %3$du %4$dm</string>
     <string name="relationship_dynamic_spacing">Dynamische tussenruimte</string>

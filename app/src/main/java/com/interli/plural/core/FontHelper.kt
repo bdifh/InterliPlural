@@ -7,8 +7,12 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import com.interli.plural.R
+import java.io.File
 
 object FontHelper {
+
+    private var cachedCustomFontPath: String? = null
+    private var cachedCustomTypeface: Typeface? = null
 
     fun typeface(context: Context, style: Int = Typeface.NORMAL): Typeface {
         val family = context
@@ -23,18 +27,42 @@ object FontHelper {
         family: String,
         style: Int = Typeface.NORMAL
     ): Typeface {
-        val fontResource = when (family) {
-            "atkinson" -> R.font.atkinson_hyperlegible
-            "noto_sans", "sans" -> R.font.noto_sans
-            "noto_serif", "serif" -> R.font.noto_serif
-            else -> null
-        }
-
-        val baseTypeface = fontResource?.let {
-            ResourcesCompat.getFont(context, it)
+        val baseTypeface = when (family) {
+            "atkinson" -> ResourcesCompat.getFont(context, R.font.atkinson_hyperlegible)
+            "noto_sans", "sans" -> ResourcesCompat.getFont(context, R.font.noto_sans)
+            "noto_serif", "serif" -> ResourcesCompat.getFont(context, R.font.noto_serif)
+            "custom" -> loadCustomTypeface(context)
+            else -> Typeface.DEFAULT
         } ?: Typeface.DEFAULT
 
         return Typeface.create(baseTypeface, style)
+    }
+
+    @Synchronized
+    private fun loadCustomTypeface(context: Context): Typeface? {
+        val path = context
+            .getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
+            .getString("custom_font_path", null)
+            ?: return null
+
+        if (cachedCustomFontPath == path) {
+            return cachedCustomTypeface
+        }
+
+        val file = File(path)
+        val loadedTypeface = if (file.isFile) {
+            try {
+                Typeface.createFromFile(file)
+            } catch (exception: Exception) {
+                null
+            }
+        } else {
+            null
+        }
+
+        cachedCustomFontPath = path
+        cachedCustomTypeface = loadedTypeface
+        return loadedTypeface
     }
 
     fun applyTo(view: View) {
