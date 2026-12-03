@@ -38,6 +38,16 @@ class WhoAmIActivity : BaseActivity() {
     private val sessionAnswers =
         mutableMapOf<String, String>() // activityName -> "LIKE"/"NEUTRAL"/"DISLIKE"
     private val nowAnswers = mutableSetOf<String>()
+    private val answerKeyToItemName = mutableMapOf<String, String>()
+
+    private fun itemAnswerKey(
+        groupId: String,
+        itemIndex: Int,
+        isMoodGroup: Boolean
+    ): String {
+        val type = if (isMoodGroup) "mood" else "identity"
+        return "$type:$groupId:$itemIndex"
+    }
     private lateinit var people: List<Person>
     private lateinit var moodEntries: List<MoodActivity.MoodEntry>
     private val gson = Gson()
@@ -53,7 +63,8 @@ class WhoAmIActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_who_am_i)
         setupNavigationDrawer()
-        people = MemberHelper.loadAllPeople(this).filter { !it.isArchived }
+        people = MemberHelper.loadAllPeople(this)
+            .filter { !it.isArchived && !it.isSysmediaOnly }
         moodEntries = loadMoodEntries()
         rankingContainer = findViewById(R.id.rankingContainer)
         cardsContainer = findViewById(R.id.cardsContainer)
@@ -139,6 +150,19 @@ class WhoAmIActivity : BaseActivity() {
 
     private fun renderAll(query: String = "") {
         cardsContainer.removeAllViews()
+        answerKeyToItemName.clear()
+
+        loadIdentityGroups().forEach { group ->
+            group.itemNames.forEachIndexed { index, name ->
+                answerKeyToItemName[itemAnswerKey(group.id, index, false)] = name
+            }
+        }
+
+        loadMoodActivityGroups().forEach { group ->
+            group.activityNames.forEachIndexed { index, name ->
+                answerKeyToItemName[itemAnswerKey(group.id, index, true)] = name
+            }
+        }
         if (dataSourceMode == "IDENTITY" || dataSourceMode == "BOTH") {
             val identityGroups = loadIdentityGroups()
             identityGroups.forEach { group ->
@@ -190,10 +214,11 @@ class WhoAmIActivity : BaseActivity() {
         isMoodGroup: Boolean,
         isExpanded: Boolean
     ) {
-        val filteredItems =
-            items.filter { query.isEmpty() || it.contains(query, ignoreCase = true) }
+        val filteredItems = items.withIndex()
+            .filter { query.isEmpty() || it.value.contains(query, ignoreCase = true) }
         if (filteredItems.isEmpty() && query.isNotEmpty()) return
         val inflater = LayoutInflater.from(this)
+        val view = inflater.inflate(R.layout.dialog_help_who_am_i, null)
         val card = MaterialCardView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -268,7 +293,10 @@ class WhoAmIActivity : BaseActivity() {
         }
         contentLayout.addView(headerLayout)
         if (isExpanded || query.isNotEmpty()) {
-            filteredItems.forEach { itemName ->
+            filteredItems.forEach { indexedItem ->
+                val itemIndex = indexedItem.index
+                val itemName = indexedItem.value
+                val answerKey = itemAnswerKey(groupId, itemIndex, isMoodGroup)
                 val row = inflater.inflate(R.layout.item_preference_row, contentLayout, false)
                 val tvItemName = row.findViewById<TextView>(R.id.tvItemName)
                 tvItemName.apply {
@@ -285,55 +313,55 @@ class WhoAmIActivity : BaseActivity() {
                     btnNeutral,
                     btnDislike,
                     btnNow,
-                    sessionAnswers[itemName],
-                    nowAnswers.contains(itemName)
+                    sessionAnswers[answerKey],
+                    nowAnswers.contains(answerKey)
                 )
                 btnLike.setOnClickListener {
-                    toggleAnswer(itemName, "LIKE")
+                    toggleAnswer(answerKey, "LIKE")
                     updateSelectionUi(
                         btnLike,
                         btnNeutral,
                         btnDislike,
                         btnNow,
-                        sessionAnswers[itemName],
-                        nowAnswers.contains(itemName)
+                        sessionAnswers[answerKey],
+                        nowAnswers.contains(answerKey)
                     )
                     triggerRankingUpdate()
                 }
                 btnNeutral.setOnClickListener {
-                    toggleAnswer(itemName, "NEUTRAL")
+                    toggleAnswer(answerKey, "NEUTRAL")
                     updateSelectionUi(
                         btnLike,
                         btnNeutral,
                         btnDislike,
                         btnNow,
-                        sessionAnswers[itemName],
-                        nowAnswers.contains(itemName)
+                        sessionAnswers[answerKey],
+                        nowAnswers.contains(answerKey)
                     )
                     triggerRankingUpdate()
                 }
                 btnDislike.setOnClickListener {
-                    toggleAnswer(itemName, "DISLIKE")
+                    toggleAnswer(answerKey, "DISLIKE")
                     updateSelectionUi(
                         btnLike,
                         btnNeutral,
                         btnDislike,
                         btnNow,
-                        sessionAnswers[itemName],
-                        nowAnswers.contains(itemName)
+                        sessionAnswers[answerKey],
+                        nowAnswers.contains(answerKey)
                     )
                     triggerRankingUpdate()
                 }
                 btnNow.setOnClickListener {
-                    if (nowAnswers.contains(itemName)) nowAnswers.remove(itemName)
-                    else nowAnswers.add(itemName)
+                    if (nowAnswers.contains(answerKey)) nowAnswers.remove(answerKey)
+                    else nowAnswers.add(answerKey)
                     updateSelectionUi(
                         btnLike,
                         btnNeutral,
                         btnDislike,
                         btnNow,
-                        sessionAnswers[itemName],
-                        nowAnswers.contains(itemName)
+                        sessionAnswers[answerKey],
+                        nowAnswers.contains(answerKey)
                     )
                     triggerRankingUpdate()
                 }
@@ -710,72 +738,111 @@ class WhoAmIActivity : BaseActivity() {
         ColorHelper.styleSupportAlertDialog(dialog, this)
     }
 
-    private fun calculateScore(person: Person, personMoodStats: Map<String, Pair<Float, Int>>, maxActivityCounts: Map<String, Int>): Float? {
-        val personManualPrefs = if (dataSourceMode == "IDENTITY" || dataSourceMode == "BOTH") {
-            person.safePreferences
-        } else emptyList()
-        val relevantHistoricalActivities = if (dataSourceMode == "MOOD" || dataSourceMode == "BOTH") {
-            (sessionAnswers.keys + nowAnswers).mapNotNull { activityName ->
-                val stats = personMoodStats[activityName] ?: return@mapNotNull null
-                val avgScore = stats.first / stats.second.toFloat()
-                val type = when {
-                    avgScore >= 0.7f -> "LIKE"
-                    avgScore <= 0.3f -> "DISLIKE"
-                    else -> "NEUTRAL"
-                }
-                activityName to type
-            }.toMap()
-        } else emptyMap()
-        val hasAnyRelevantInfo = (sessionAnswers.keys + nowAnswers).any { key ->
-            personManualPrefs.any { it.activityName == key } || personMoodStats.containsKey(key)
+    private fun calculateScore(
+        person: Person,
+        personMoodStats: Map<String, Pair<Float, Int>>,
+        maxActivityCounts: Map<String, Int>
+    ): Float? {
+        val personManualPrefs =
+            if (dataSourceMode == "IDENTITY" || dataSourceMode == "BOTH") {
+                person.safePreferences
+            } else {
+                emptyList()
+            }
+
+        val selectedActivityNames = (sessionAnswers.keys + nowAnswers)
+            .mapNotNull { answerKeyToItemName[it] }
+            .toSet()
+
+        val relevantHistoricalActivities =
+            if (dataSourceMode == "MOOD" || dataSourceMode == "BOTH") {
+                selectedActivityNames.mapNotNull { activityName ->
+                    val stats = personMoodStats[activityName]
+                        ?: return@mapNotNull null
+
+                    val averageScore = stats.first / stats.second.toFloat()
+                    val preference = when {
+                        averageScore >= 0.7f -> "LIKE"
+                        averageScore <= 0.3f -> "DISLIKE"
+                        else -> "NEUTRAL"
+                    }
+
+                    activityName to preference
+                }.toMap()
+            } else {
+                emptyMap()
+            }
+
+        val hasAnyRelevantInfo = selectedActivityNames.any { activityName ->
+            personManualPrefs.any { it.activityName == activityName } ||
+                    personMoodStats.containsKey(activityName)
         }
+
         if (!hasAnyRelevantInfo) return null
+
         var totalPossible = 0f
         var currentScore = 0f
-        // 1. Preference Matching
-        sessionAnswers.forEach { (activityName, userPref) ->
-            val manualPref = personManualPrefs.find { it.activityName == activityName }?.preferenceType
-            val historicalPref = relevantHistoricalActivities[activityName]
-            val effectivePref = manualPref ?: historicalPref
+
+        sessionAnswers.forEach { (answerKey, userPreference) ->
+            val activityName = answerKeyToItemName[answerKey]
+                ?: return@forEach
+
+            val manualPreference = personManualPrefs
+                .find { it.activityName == activityName }
+                ?.preferenceType
+
+            val historicalPreference = relevantHistoricalActivities[activityName]
+            val effectivePreference = manualPreference ?: historicalPreference
+
             totalPossible += 1f
-            if (effectivePref == userPref) {
+
+            if (effectivePreference == userPreference) {
                 currentScore += 1f
-            } else if (userPref == "NEUTRAL") {
+            } else if (userPreference == "NEUTRAL") {
                 currentScore += 0.5f
-            } else if (effectivePref == "NEUTRAL" || effectivePref == null) {
+            } else if (effectivePreference == "NEUTRAL" || effectivePreference == null) {
                 currentScore += 0.2f
             } else {
                 currentScore -= 0.5f
             }
         }
-        // 2. "Now" Matching (Mood Tracker Frequency)
-        nowAnswers.forEach { activityName ->
-            totalPossible += 2f // Give high weight to "now" activities
+
+        nowAnswers.forEach { answerKey ->
+            val activityName = answerKeyToItemName[answerKey]
+                ?: return@forEach
+
+            totalPossible += 2f
+
             val personCount = personMoodStats[activityName]?.second ?: 0
             if (personCount > 0) {
                 val maxCount = maxActivityCounts[activityName] ?: 1
                 if (maxCount > 0) {
-                    val frequencyBoost = (personCount.toFloat() / maxCount.toFloat())
-                    currentScore += frequencyBoost * 2f // Up to 2 points if they are the top user
+                    val frequencyBoost = personCount.toFloat() / maxCount.toFloat()
+                    currentScore += frequencyBoost * 2f
                 }
             } else {
                 currentScore -= 0.5f
             }
         }
-        val userMentioned = (sessionAnswers.keys + nowAnswers)
+
+        val userMentioned = selectedActivityNames
         val extraTraitsCount = personManualPrefs.count {
-            it.activityName !in userMentioned && it.preferenceType != "NEUTRAL"
+            it.activityName !in userMentioned &&
+                    it.preferenceType != "NEUTRAL"
         }
+
         if (extraTraitsCount > 0) {
             totalPossible += extraTraitsCount * 0.1f
         }
+
         return (currentScore / totalPossible).coerceIn(0f, 1f)
     }
+
     private fun showHelpDialog() {
         val inflater = LayoutInflater.from(this)
         val view = inflater.inflate(R.layout.dialog_help_who_am_i, null)
-        // Apply colors to all TextViews in the layout
         val textColor = ColorHelper.getTextColor(this)
+
         view.findViewById<TextView>(R.id.tvHelpLikeIcon).setTextColor(textColor)
         view.findViewById<TextView>(R.id.tvHelpLikeText).setTextColor(textColor)
         view.findViewById<TextView>(R.id.tvHelpNeutralIcon).setTextColor(textColor)
@@ -785,14 +852,17 @@ class WhoAmIActivity : BaseActivity() {
         view.findViewById<TextView>(R.id.tvHelpNowIcon).setTextColor(textColor)
         view.findViewById<TextView>(R.id.tvHelpNowText).setTextColor(textColor)
         view.findViewById<TextView>(R.id.tvHelpNote).setTextColor(textColor)
+
         val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle(R.string.help_who_am_i_title)
             .setView(view)
             .setPositiveButton(R.string.done, null)
             .create()
+
         dialog.show()
         ColorHelper.styleSupportAlertDialog(dialog, this)
     }
+
     private fun showDataSourceDialog() {
         val options = arrayOf(
             getString(R.string.source_mood_only),
