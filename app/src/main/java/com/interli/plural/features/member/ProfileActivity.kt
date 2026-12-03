@@ -500,7 +500,8 @@ class ProfileActivity : BaseActivity() {
                     inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
                     setHorizontallyScrolling(false)
                     setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_ENTER_ACTION)
-                    maxLines = 10
+                    minLines = 1
+                    gravity = android.view.Gravity.TOP or android.view.Gravity.START
                     background = null
                     setPadding(0, paddingTop, 0, paddingBottom)
                 }
