@@ -2,6 +2,7 @@ package com.interli.plural.core
 
 import android.content.Context
 import androidx.work.*
+import android.net.Uri
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.google.gson.stream.JsonReader
@@ -236,8 +237,64 @@ object BackupHelper {
                 entry = zipIn.getNextEntry()
             }
             zipIn.close()
+            rebasePersonImageUris(context)
         } else {
             restoreFromJson(context, bis)
+        }
+    }
+
+    private fun rebasePersonImageUris(context: Context) {
+        val prefs = context.getSharedPreferences("my_app", Context.MODE_PRIVATE)
+        val gson = Gson()
+        val peopleType =
+            object : TypeToken<MutableList<com.interli.plural.Person>>() {}.type
+
+        listOf("people_list", "sysmedia_people_list").forEach { key ->
+            val json = prefs.getString(key, null) ?: return@forEach
+
+            val people: MutableList<com.interli.plural.Person> =
+                try {
+                    gson.fromJson<MutableList<com.interli.plural.Person>>(json, peopleType)
+                        ?: return@forEach
+                } catch (_: Exception) {
+                    return@forEach
+                }
+
+            var changed = false
+
+            people.forEach { person ->
+                val newProfileUri = rebaseFileUri(context, person.profilePictureUri)
+                if (newProfileUri != person.profilePictureUri) {
+                    person.profilePictureUri = newProfileUri
+                    changed = true
+                }
+
+                val newSourceUri = rebaseFileUri(context, person.sourcePictureUri)
+                if (newSourceUri != person.sourcePictureUri) {
+                    person.sourcePictureUri = newSourceUri
+                    changed = true
+                }
+            }
+
+            if (changed) {
+                prefs.edit().putString(key, gson.toJson(people)).apply()
+            }
+        }
+    }
+
+    private fun rebaseFileUri(context: Context, savedUri: String?): String? {
+        if (savedUri.isNullOrBlank()) return savedUri
+
+        val uri = Uri.parse(savedUri)
+        if (uri.scheme != "file") return savedUri
+
+        val oldPath = uri.path ?: return savedUri
+        val restoredFile = File(context.filesDir, File(oldPath).name)
+
+        return if (restoredFile.isFile) {
+            Uri.fromFile(restoredFile).toString()
+        } else {
+            savedUri
         }
     }
 
