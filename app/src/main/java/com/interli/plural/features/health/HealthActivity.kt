@@ -2467,15 +2467,39 @@ class HealthActivity : BaseActivity() {
             addView(content)
         }
 
-        val dialog = AlertDialog.Builder(this)
+        val dialogBuilder = AlertDialog.Builder(this)
             .setTitle(R.string.energy_rating_dialog_title)
             .setView(dialogScroll)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.save, null)
-            .create()
+
+        if (slider != null) {
+            dialogBuilder.setNeutralButton(R.string.delete, null)
+        }
+
+        val dialog = dialogBuilder.create()
 
         dialog.show()
         ColorHelper.styleAlertDialog(dialog, this)
+
+        if (slider != null) {
+            val deleteButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+            var deleteCountdown = 8
+
+            deleteButton.setOnClickListener {
+                deleteCountdown--
+
+                if (deleteCountdown == 0) {
+                    val customSliders = HealthHelper.loadCustomSliders(this)
+                    customSliders.removeAll { it.id == slider.id }
+                    HealthHelper.saveCustomSliders(this, customSliders)
+                    dialog.dismiss()
+                    renderHealthPage()
+                } else {
+                    deleteButton.text = deleteCountdown.toString()
+                }
+            }
+        }
 
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val newSliderName = sliderNameInput?.text?.toString()?.trim()
@@ -3682,7 +3706,7 @@ class HealthActivity : BaseActivity() {
         layout.addView(etCount)
         layout.addView(etTarget)
 
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.edit))
             .setView(layout)
             .setPositiveButton(getString(R.string.save)) { _, _ ->
@@ -3699,13 +3723,27 @@ class HealthActivity : BaseActivity() {
                 }
             }
             .setNegativeButton(getString(R.string.cancel), null)
-            .setNeutralButton(getString(R.string.delete)) { _, _ ->
+            .setNeutralButton(R.string.delete, null)
+            .create()
+
+        dialog.show()
+        ColorHelper.styleAlertDialog(dialog, this)
+
+        val deleteButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+        var deleteCountdown = 8
+
+        deleteButton.setOnClickListener {
+            deleteCountdown--
+
+            if (deleteCountdown == 0) {
                 allCounters.remove(counter)
                 HealthHelper.saveCustomCounters(this, allCounters)
+                dialog.dismiss()
                 renderHealthPage()
+            } else {
+                deleteButton.text = deleteCountdown.toString()
             }
-            .show()
-            .let { ColorHelper.styleAlertDialog(it, this) }
+        }
     }
 
     private fun showAddCustomCounterDialog() {
