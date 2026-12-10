@@ -2232,6 +2232,7 @@ class HealthActivity : BaseActivity() {
     private fun showEnergyRatingSettingsDialog(
         settings: EnergyRatingSettings,
         slider: CustomSlider? = null,
+        sensation: PhysicalSensation? = null,
         onSaved: () -> Unit
     ) {
         val density = resources.displayMetrics.density
@@ -2247,11 +2248,17 @@ class HealthActivity : BaseActivity() {
             )
         }
 
-        val sliderNameInput = slider?.let { customSlider ->
+        val currentName = slider?.name ?: sensation?.name
+
+        val sliderNameInput = currentName?.let { name ->
             EditText(this).apply {
-                hint = getString(R.string.hint_slider_name)
+                hint = if (sensation != null) {
+                    getString(R.string.hint_sensation_name)
+                } else {
+                    getString(R.string.hint_slider_name)
+                }
                 setSingleLine()
-                setText(customSlider.name)
+                setText(name)
             }
         }
 
@@ -2473,7 +2480,7 @@ class HealthActivity : BaseActivity() {
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.save, null)
 
-        if (slider != null) {
+        if (slider != null || sensation != null) {
             dialogBuilder.setNeutralButton(R.string.delete, null)
         }
 
@@ -2482,7 +2489,7 @@ class HealthActivity : BaseActivity() {
         dialog.show()
         ColorHelper.styleAlertDialog(dialog, this)
 
-        if (slider != null) {
+        if (slider != null || sensation != null) {
             val deleteButton = dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
             var deleteCountdown = 8
 
@@ -2490,9 +2497,16 @@ class HealthActivity : BaseActivity() {
                 deleteCountdown--
 
                 if (deleteCountdown == 0) {
-                    val customSliders = HealthHelper.loadCustomSliders(this)
-                    customSliders.removeAll { it.id == slider.id }
-                    HealthHelper.saveCustomSliders(this, customSliders)
+                    if (slider != null) {
+                        val customSliders = HealthHelper.loadCustomSliders(this)
+                        customSliders.removeAll { it.id == slider.id }
+                        HealthHelper.saveCustomSliders(this, customSliders)
+                    } else if (sensation != null) {
+                        val sensations = HealthHelper.loadSensations(this)
+                        sensations.removeAll { it.id == sensation.id }
+                        HealthHelper.saveSensations(this, sensations)
+                    }
+
                     dialog.dismiss()
                     renderHealthPage()
                 } else {
@@ -2504,8 +2518,11 @@ class HealthActivity : BaseActivity() {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
             val newSliderName = sliderNameInput?.text?.toString()?.trim()
 
-            if (slider != null && newSliderName.isNullOrBlank()) {
-                sliderNameInput?.error = getString(R.string.hint_slider_name)
+            if ((slider != null || sensation != null) && newSliderName.isNullOrBlank()) {
+                sliderNameInput?.error = getString(
+                    if (sensation != null) R.string.hint_sensation_name
+                    else R.string.hint_slider_name
+                )
                 return@setOnClickListener
             }
             if (thumbsOption.isChecked) {
@@ -2541,6 +2558,9 @@ class HealthActivity : BaseActivity() {
             settings.labels.putAll(labels)
             if (slider != null) {
                 slider.name = newSliderName!!
+            }
+            if (sensation != null) {
+                sensation.name = newSliderName!!
             }
 
             dialog.dismiss()
@@ -3435,92 +3455,255 @@ class HealthActivity : BaseActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(20, 20, 20, 20)
         }
+
         val titleKey = getString(R.string.sensations_title)
         val titleLayout = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+
         val title = TextView(this).apply {
             text = titleKey
             textSize = 16f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(ColorHelper.getTextColor(this@HealthActivity))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            )
         }
-        val btnAdd = createStyledButton(getString(R.string.btn_add), primary = false).apply {
+
+        val btnAdd = createStyledButton(
+            getString(R.string.btn_add),
+            primary = false
+        ).apply {
             setOnClickListener { showAddSensationDialog() }
         }
+
         titleLayout.addView(title)
         titleLayout.addView(btnAdd)
+        cardLayout.addView(titleLayout)
 
         val sensations = HealthHelper.loadSensations(this)
         val sensationNames = sensations.map { it.name }
-        cardLayout.addView(titleLayout)
         cardLayout.addView(getLastLogSubtitle(titleKey, logs, sensationNames))
 
-        sensations.forEach { sensation ->
+        val density = resources.displayMetrics.density
+
+        sensations.forEachIndexed { index, sensation ->
+            val settings = sensation.ratingSettings
+                ?: EnergyRatingSettings(minValue = 0, maxValue = 10).also {
+                    sensation.ratingSettings = it
+                    HealthHelper.saveSensations(this, sensations)
+                }
+
+            val useThumbs = settings.useThumbs
+            val minValue = if (useThumbs) 1 else settings.minValue
+            val maxValue = if (useThumbs) 5 else settings.maxValue
+
+            sensation.intensity = sensation.intensity.coerceIn(minValue, maxValue)
+            var value = sensation.intensity
+
             val itemLayout = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(0, 4, 0, 12)
+                setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
             }
+
             val headerLayout = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            var intensityVal = sensation.intensity
-            val tvName = TextView(this).apply {
-                text = "${sensation.name}: $intensityVal/10"
-                textSize = 13f
+
+            val name = TextView(this).apply {
+                text = sensation.name
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(ColorHelper.getTextColor(this@HealthActivity))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
+                )
             }
-            val btnLog = createStyledButton(getString(R.string.btn_log_entry), primary = true).apply {
+
+            val btnEdit = createStyledButton(
+                getString(R.string.edit),
+                primary = false
+            ).apply {
                 setOnClickListener {
-                    HealthHelper.addLogEntry(this@HealthActivity, HealthLogEntry(
-                        memberId = activeMemberIdString,
-                        memberName = activeMemberNameString,
-                        type = sensation.name,
-                        value = "$intensityVal / 10"
-                    ))
-                    renderHealthPage()
+                    showPhysicalSensationRatingDialog(sensation)
                 }
             }
-            val btnDel = createStyledButton("✕", primary = false).apply {
-                setOnClickListener {
-                    sensations.remove(sensation)
-                    HealthHelper.saveSensations(this@HealthActivity, sensations)
-                    renderHealthPage()
-                }
+
+            headerLayout.addView(name)
+            headerLayout.addView(btnEdit)
+
+            val tvValue = TextView(this).apply {
+                textSize = 18f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(0, (4 * density).toInt(), 0, (4 * density).toInt())
+                setTextColor(ColorHelper.getTextColor(this@HealthActivity))
             }
-            headerLayout.addView(tvName)
-            headerLayout.addView(btnLog)
-            headerLayout.addView(btnDel)
+
+            val thumbIndicator = TextView(this).apply {
+                text = "👍"
+                textSize = 36f
+                gravity = Gravity.CENTER
+            }
+
+            val tvDescription = TextView(this).apply {
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setPadding(0, 0, 0, (8 * density).toInt())
+                setTextColor(ColorHelper.getTextColor(this@HealthActivity))
+            }
 
             val seekBar = SeekBar(this).apply {
-                max = 10
-                progress = intensityVal
-                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
-                        intensityVal = p
-                        sensation.intensity = p
-                        tvName.text = "${sensation.name}: $intensityVal/10"
+                max = (maxValue - minValue).coerceAtLeast(0)
+                progress = (value - minValue).coerceIn(0, max)
+
+                val sliderColor = ColorHelper.getBtnColor(this@HealthActivity)
+                progressTintList = ColorStateList.valueOf(sliderColor)
+                thumbTintList = ColorStateList.valueOf(sliderColor)
+                progressBackgroundTintList =
+                    ColorStateList.valueOf(sliderColor and 0x66FFFFFF)
+            }
+
+            val thumbRotations = listOf(180f, 135f, 90f, 45f, 0f)
+
+            fun updateDisplay() {
+                if (useThumbs) {
+                    thumbIndicator.visibility = View.VISIBLE
+                    thumbIndicator.rotation = thumbRotations[value - 1]
+                    tvValue.visibility = View.GONE
+
+                    tvDescription.text =
+                        settings.labels["thumbs_$value"].orEmpty()
+                } else {
+                    thumbIndicator.visibility = View.GONE
+                    tvValue.visibility = View.VISIBLE
+                    tvValue.text = value.toString()
+
+                    tvDescription.text =
+                        settings.labels[value.toString()].orEmpty()
+                }
+
+                tvDescription.visibility =
+                    if (tvDescription.text.isNullOrBlank()) View.GONE else View.VISIBLE
+            }
+
+            seekBar.setOnSeekBarChangeListener(
+                object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(
+                        seekBar: SeekBar?,
+                        progress: Int,
+                        fromUser: Boolean
+                    ) {
+                        value = minValue + progress
+                        updateDisplay()
                     }
-                    override fun onStartTrackingTouch(sb: SeekBar?) {}
-                    override fun onStopTrackingTouch(sb: SeekBar?) {
+
+                    override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+
+                    override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                        sensation.intensity = value
                         HealthHelper.saveSensations(this@HealthActivity, sensations)
                     }
-                })
+                }
+            )
+
+            updateDisplay()
+
+            val btnLog = createStyledButton(
+                getString(R.string.btn_log_entry),
+                primary = true
+            ).apply {
+                setOnClickListener {
+                    val descriptionKey = if (useThumbs) {
+                        "thumbs_$value"
+                    } else {
+                        value.toString()
+                    }
+                    val description = settings.labels[descriptionKey].orEmpty()
+
+                    val baseValue = if (useThumbs) {
+                        "👍 $value / 5"
+                    } else {
+                        "$value ($minValue–$maxValue)"
+                    }
+
+                    val logValue = if (description.isBlank()) {
+                        baseValue
+                    } else {
+                        "$baseValue — $description"
+                    }
+
+                    HealthHelper.addLogEntry(
+                        this@HealthActivity,
+                        HealthLogEntry(
+                            memberId = activeMemberIdString,
+                            memberName = activeMemberNameString,
+                            type = sensation.name,
+                            value = logValue
+                        )
+                    )
+                    renderHealthPage()
+                }
             }
 
             itemLayout.addView(headerLayout)
+            itemLayout.addView(tvValue)
+            itemLayout.addView(thumbIndicator)
             itemLayout.addView(seekBar)
+            itemLayout.addView(tvDescription)
+            itemLayout.addView(btnLog)
             cardLayout.addView(itemLayout)
+
+            if (index < sensations.lastIndex) {
+                val divider = View(this).apply {
+                    setBackgroundColor(
+                        ColorHelper.getBtnColor(this@HealthActivity) and 0x33FFFFFF
+                    )
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        (1 * density).toInt().coerceAtLeast(1)
+                    ).apply {
+                        topMargin = (4 * density).toInt()
+                        bottomMargin = (4 * density).toInt()
+                    }
+                }
+                cardLayout.addView(divider)
+            }
         }
 
-        renderCardLogs(cardLayout, logs) { it.type == titleKey || sensationNames.contains(it.type) }
+        renderCardLogs(cardLayout, logs) {
+            it.type == titleKey || sensationNames.contains(it.type)
+        }
 
         card.addView(cardLayout)
         container.addView(card)
+    }
+
+    private fun showPhysicalSensationRatingDialog(sensation: PhysicalSensation) {
+        val settings = sensation.ratingSettings
+            ?: EnergyRatingSettings(minValue = 0, maxValue = 10)
+
+        showEnergyRatingSettingsDialog(
+            settings = settings,
+            sensation = sensation
+        ) {
+            sensation.ratingSettings = settings
+
+            val minimum = if (settings.useThumbs) 1 else settings.minValue
+            val maximum = if (settings.useThumbs) 5 else settings.maxValue
+            sensation.intensity = sensation.intensity.coerceIn(minimum, maximum)
+
+            val sensations = HealthHelper.loadSensations(this)
+            HealthHelper.saveSensations(this, sensations)
+            renderHealthPage()
+        }
     }
 
     private fun showAddSensationDialog() {

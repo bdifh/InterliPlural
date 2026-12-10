@@ -61,7 +61,8 @@ data class CustomSlider(
 data class PhysicalSensation(
     val id: String = UUID.randomUUID().toString(),
     var name: String,
-    var intensity: Int = 0 // 0 - 10
+    var intensity: Int = 0,
+    var ratingSettings: EnergyRatingSettings? = null
 )
 
 data class MedicationItem(
