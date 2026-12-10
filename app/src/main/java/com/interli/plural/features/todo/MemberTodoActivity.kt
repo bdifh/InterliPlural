@@ -303,7 +303,10 @@ class MemberTodoActivity : BaseActivity() {
                 text = person.name
                 textSize = 9f
                 setPadding(8.dpToPx(), 2.dpToPx(), 8.dpToPx(), 2.dpToPx())
-                setTextColor(Color.WHITE)
+                setTextColor(
+                    if (ColorHelper.isDark(person.profileColor)) Color.WHITE
+                    else Color.BLACK
+                )
                 background = android.graphics.drawable.GradientDrawable().apply {
                     cornerRadius = 100f
                     setColor(person.profileColor)

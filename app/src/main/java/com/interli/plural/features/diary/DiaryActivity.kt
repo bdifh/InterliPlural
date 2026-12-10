@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import android.graphics.Color
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -337,6 +338,7 @@ class DiaryActivity : BaseActivity() {
              val customDate: TextView = view.findViewById(R.id.noteCustomDate)
             val sender: TextView = view.findViewById(R.id.noteSender)
             val recipients: TextView = view.findViewById(R.id.noteRecipients)
+            val linkedMembers: com.google.android.material.chip.ChipGroup = view.findViewById(R.id.noteLinkedMembers)
             val replyTo: TextView = view.findViewById(R.id.noteReplyTo)
             val preview: TextView = view.findViewById(R.id.notePreview)
             val linkedTodo: TextView = view.findViewById(R.id.linkedTodoLabel)
@@ -469,16 +471,13 @@ class DiaryActivity : BaseActivity() {
                     } else {
                         holder.sender.visibility = View.GONE
                     }
-                    val recipientsLine = if (note.nextFronterRecipient != null) {
-                        getString(R.string.message_to_placeholder, getString(R.string.next_fronter_format, note.nextFronterRecipient))
-                    } else if (note.linkedMemberIds.isNotEmpty()) {
-                        val names = note.linkedMemberIds.mapNotNull { id -> people.find { it.id == id && !it.isArchived }?.name }
-                        if (names.isNotEmpty()) {
-                            getString(R.string.message_to_placeholder, names.joinToString(", "))
-                        } else null
-                    } else {
-                        null
+                    val recipientsLine = note.nextFronterRecipient?.let {
+                        getString(
+                            R.string.message_to_placeholder,
+                            getString(R.string.next_fronter_format, it)
+                        )
                     }
+
                     if (recipientsLine != null) {
                         holder.recipients.visibility = View.VISIBLE
                         holder.recipients.text = recipientsLine
@@ -487,19 +486,59 @@ class DiaryActivity : BaseActivity() {
                     } else {
                         holder.recipients.visibility = View.GONE
                     }
-                    if (note.parentNoteId != null) {
-                        val parent = allNotes.find { it.id == note.parentNoteId }
-                        if (parent != null) {
-                            holder.replyTo.visibility = View.VISIBLE
-                            holder.replyTo.text = "${getString(R.string.label_reply_to)}: ${parent.title}"
-                            holder.replyTo.setTextColor(textColor)
-                            holder.replyTo.textSize = 12f
-                        } else {
-                            holder.replyTo.visibility = View.GONE
-                        }
-                    } else {
-                        holder.replyTo.visibility = View.GONE
+
+                    holder.linkedMembers.removeAllViews()
+
+                    val linkedPeople = note.linkedMemberIds.mapNotNull { id ->
+                        people.find { it.id == id && !it.isArchived }
                     }
+
+                    holder.linkedMembers.visibility =
+                        if (linkedPeople.isEmpty()) View.GONE else View.VISIBLE
+
+                    linkedPeople.forEach { person ->
+                        val badge = TextView(this@DiaryActivity).apply {
+                            text = person.name
+                            textSize = 9f
+                            setPadding(
+                                8.dpToPx(),
+                                2.dpToPx(),
+                                8.dpToPx(),
+                                2.dpToPx()
+                            )
+                            setTextColor(
+                                if (ColorHelper.isDark(person.profileColor)) Color.WHITE
+                                else Color.BLACK
+                            )
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 100f
+                                setColor(person.profileColor)
+                            }
+                            layoutParams = ViewGroup.MarginLayoutParams(-2, -2).apply {
+                                setMargins(
+                                    4.dpToPx(),
+                                    2.dpToPx(),
+                                    4.dpToPx(),
+                                    2.dpToPx()
+                                )
+                            }
+
+                            isClickable = true
+                            isFocusable = true
+
+                            setOnClickListener {
+                                val intent = Intent(
+                                    this@DiaryActivity,
+                                    com.interli.plural.features.member.ProfileActivity::class.java
+                                )
+                                intent.putExtra("person_id", person.id)
+                                startActivity(intent)
+                            }
+                        }
+
+                        holder.linkedMembers.addView(badge)
+                    }
+
                     markwon.setMarkdown(holder.preview, displayContent.replace("\r\n", "\n").replace("\n", "  \n"))
                     holder.preview.setTextColor(textColor)
                     val todo = allTodoLists.find { it.id == note.linkedTodoListId }
