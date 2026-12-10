@@ -503,14 +503,27 @@ class TodoActivity : BaseActivity() {
                 }
                 val note = allNotes.find { it.id == list.linkedNoteId }
                 if (note != null) {
-                    content.addView(TextView(this@TodoActivity).apply {
+                    val linkedNoteView = TextView(this@TodoActivity).apply {
                         text = "${getString(R.string.label_linked_note)}: ${note.title}"
                         textSize = 12f
                         alpha = 0.8f
                         setTextColor(textColor)
                         setTypeface(null, android.graphics.Typeface.ITALIC)
                         setPadding(0, 0, 0, 8.dpToPx())
-                    })
+                        isClickable = true
+                        isFocusable = true
+
+                        setOnClickListener {
+                            val intent = android.content.Intent(
+                                this@TodoActivity,
+                                com.interli.plural.features.diary.EditNoteActivity::class.java
+                            )
+                            intent.putExtra("note_id", note.id)
+                            startActivity(intent)
+                        }
+                    }
+
+                    content.addView(linkedNoteView)
                 }
                 list.tasks.forEach { task ->
                     val taskRow = LinearLayout(this@TodoActivity).apply {
@@ -689,23 +702,42 @@ class TodoActivity : BaseActivity() {
     private fun addMemberBadges(container: ViewGroup, memberIds: List<String>) {
         memberIds.forEach { id ->
             val person = people.find { it.id == id } ?: return@forEach
+
             val badge = TextView(this).apply {
-                text = person.name; textSize = 9f; setPadding(
-                8.dpToPx(),
-                2.dpToPx(),
-                8.dpToPx(),
-                2.dpToPx()
-            )
+                text = person.name
+                textSize = 9f
+                setPadding(
+                    8.dpToPx(),
+                    2.dpToPx(),
+                    8.dpToPx(),
+                    2.dpToPx()
+                )
                 setTextColor(Color.WHITE)
-                background = android.graphics.drawable.GradientDrawable()
-                    .apply { cornerRadius = 100f; setColor(person.profileColor) }
-                layoutParams = (if (container is LinearLayout) LinearLayout.LayoutParams(
-                    -2,
-                    -2
-                ) else ViewGroup.MarginLayoutParams(-2, -2)).apply {
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    cornerRadius = 100f
+                    setColor(person.profileColor)
+                }
+                layoutParams = (if (container is LinearLayout) {
+                    LinearLayout.LayoutParams(-2, -2)
+                } else {
+                    ViewGroup.MarginLayoutParams(-2, -2)
+                }).apply {
                     setMargins(4.dpToPx(), 2.dpToPx(), 4.dpToPx(), 2.dpToPx())
                 }
+
+                isClickable = true
+                isFocusable = true
+
+                setOnClickListener {
+                    val intent = android.content.Intent(
+                        this@TodoActivity,
+                        com.interli.plural.features.member.ProfileActivity::class.java
+                    )
+                    intent.putExtra("person_id", person.id)
+                    startActivity(intent)
+                }
             }
+
             container.addView(badge)
         }
     }
