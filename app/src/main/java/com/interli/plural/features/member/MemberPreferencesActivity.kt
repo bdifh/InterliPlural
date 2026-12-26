@@ -101,17 +101,43 @@ class MemberPreferencesActivity : BaseActivity() {
     }
     private fun renderAll(query: String = "") {
         cardsContainer.removeAllViews()
-        val moodGroups = loadMoodActivityGroups()
+
         val identityGroups = loadIdentityGroups()
-        val collapsedMoodGroups = loadCollapsedMoodGroups()
-        moodGroups.forEach { group ->
-            val isExpanded = !collapsedMoodGroups.contains(group.id)
-            renderGroupCard(group.id, group.name, group.activityNames, query, isMoodGroup = true, isExpanded = isExpanded)
-        }
         identityGroups.forEach { group ->
-            renderGroupCard(group.id, group.name, group.itemNames, query, isMoodGroup = false, isExpanded = group.isExpanded)
+            renderGroupCard(
+                group.id,
+                group.name,
+                group.itemNames,
+                query,
+                isMoodGroup = false,
+                isExpanded = group.isExpanded
+            )
+        }
+
+        val divider = View(this).apply {
+            setBackgroundColor(ColorHelper.getBtnColor(this@MemberPreferencesActivity))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                2.dpToPx()
+            ).apply {
+                setMargins(0, 20.dpToPx(), 0, 30.dpToPx())
+            }
+        }
+        cardsContainer.addView(divider)
+
+        val collapsedMoodGroups = loadCollapsedMoodGroups()
+        loadMoodActivityGroups().forEach { group ->
+            renderGroupCard(
+                group.id,
+                group.name,
+                group.activityNames,
+                query,
+                isMoodGroup = true,
+                isExpanded = !collapsedMoodGroups.contains(group.id)
+            )
         }
     }
+
     private fun renderGroupCard(groupId: String, groupName: String, items: List<String>, query: String, isMoodGroup: Boolean, isExpanded: Boolean) {
         val filteredItems = items.filter { query.isEmpty() || it.contains(query, ignoreCase = true) }
         if (filteredItems.isEmpty() && query.isNotEmpty()) return
