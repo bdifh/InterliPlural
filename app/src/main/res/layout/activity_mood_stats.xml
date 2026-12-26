@@ -327,6 +327,38 @@
                                 android:layout_marginStart="4dp" />
                         </LinearLayout>
 
+                        <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="4dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnMoodCalendarPreviousYear"
+                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="‹" />
+
+                            <TextView
+                                    android:id="@+id/tvMoodCalendarYear"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:gravity="center"
+                                    android:textSize="16sp"
+                                    android:textStyle="bold" />
+
+                            <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnMoodCalendarNextYear"
+                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="›" />
+
+                        </LinearLayout>
+
                         <com.interli.plural.features.mood.MoodCalendarView
                             android:id="@+id/moodCalendarView"
                             android:layout_width="match_parent"

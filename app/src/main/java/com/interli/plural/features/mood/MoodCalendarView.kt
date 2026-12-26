@@ -19,26 +19,43 @@ class MoodCalendarView(context: Context, attrs: AttributeSet?) : View(context, a
     }
     private val monthLetters = listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
     private val daysInMonth = intArrayOf(31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
-    private val year = Calendar.getInstance().get(Calendar.YEAR)
+    private var year = Calendar.getInstance().get(Calendar.YEAR)
+
     var onDayClicked: ((List<MoodActivity.MoodEntry>) -> Unit)? = null
+
     init {
-        if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) {
-            daysInMonth[1] = 29
-        }
-        setOnTouchListener { v, event ->
+        updateLeapYear()
+
+        setOnTouchListener { _, event ->
             if (event.action == android.view.MotionEvent.ACTION_UP) {
                 handleTouch(event.x, event.y)
             }
             true
         }
     }
+
+    private fun updateLeapYear() {
+        daysInMonth[1] =
+            if (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) 29 else 28
+    }
+
+    fun setYear(newYear: Int) {
+        if (year == newYear) return
+
+        year = newYear
+        updateLeapYear()
+        setData(entries)
+    }
+
     private fun handleTouch(tx: Float, ty: Float) {
         val density = resources.displayMetrics.density
         val colWidth = width / 12f
         val rowHeight = 18 * density
         val headerHeight = 40 * density
+
         val month = (tx / colWidth).toInt().coerceIn(0, 11)
         val day = ((ty - headerHeight) / rowHeight).toInt() + 1
+
         if (day in 1..daysInMonth[month]) {
             val dayEntries = dailyEntriesMap[month to day]
             if (!dayEntries.isNullOrEmpty()) {
@@ -46,6 +63,7 @@ class MoodCalendarView(context: Context, attrs: AttributeSet?) : View(context, a
             }
         }
     }
+
     fun setData(entries: List<MoodActivity.MoodEntry>) {
         this.entries = entries
         dailyEntriesMap.clear()

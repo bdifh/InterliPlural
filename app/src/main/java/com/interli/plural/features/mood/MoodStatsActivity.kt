@@ -23,6 +23,7 @@ import java.util.*
 
 class MoodStatsActivity : BaseActivity() {
     private val gson = Gson()
+    private var calendarYear = Calendar.getInstance().get(Calendar.YEAR)
     private var allEntriesForCalendar: List<MoodActivity.MoodEntry> = emptyList()
     private var filteredEntries: List<MoodActivity.MoodEntry> = emptyList()
     private var selectedCalendarActivity: String? = null
@@ -85,6 +86,17 @@ class MoodStatsActivity : BaseActivity() {
         findViewById<MoodCalendarView>(R.id.moodCalendarView).onDayClicked = { dayEntries ->
             showDayEntriesDialog(dayEntries)
         }
+
+        findViewById<Button>(R.id.btnMoodCalendarPreviousYear).setOnClickListener {
+            calendarYear--
+            updateCalendar()
+        }
+
+        findViewById<Button>(R.id.btnMoodCalendarNextYear).setOnClickListener {
+            calendarYear++
+            updateCalendar()
+        }
+
         setupPeriodSpinner()
         setupDatePickers()
         setupNavigationDrawer()
@@ -288,6 +300,8 @@ class MoodStatsActivity : BaseActivity() {
             val matchesMember = selectedCalendarMemberId == null || entry.memberIds.contains(selectedCalendarMemberId)
             matchesActivity && matchesMember
         }
+        findViewById<TextView>(R.id.tvMoodCalendarYear).text = calendarYear.toString()
+        findViewById<MoodCalendarView>(R.id.moodCalendarView).setYear(calendarYear)
         findViewById<MoodCalendarView>(R.id.moodCalendarView).setData(filtered)
         findViewById<Button>(R.id.btnCalendarSelectActivity).text = selectedCalendarActivity ?: getString(R.string.all_activities)
         val memberName = if (selectedCalendarMemberId == null) {
