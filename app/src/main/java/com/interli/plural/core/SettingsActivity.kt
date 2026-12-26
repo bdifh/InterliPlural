@@ -1210,7 +1210,23 @@ private var pendingPdfSelections: BooleanArray? = null
                         return@Thread
                     }
 
-                    if (root.containsKey("alters") || root.containsKey("subsystems") || root.containsKey("front_entries") || root.containsKey("journal_entries")) {
+                    val appName = root["app"] as? String
+
+                    if (
+                        appName.equals("BerryTree", ignoreCase = true) &&
+                        root.containsKey("members") &&
+                        root.containsKey("front_entries")
+                    ) {
+                        importFromBerryTreeJson(uri)
+                        return@Thread
+                    }
+
+                    if (
+                        root.containsKey("alters") ||
+                        root.containsKey("subsystems") ||
+                        root.containsKey("front_entries") ||
+                        root.containsKey("journal_entries")
+                    ) {
                         runOnUiThread { processHivemindImport(root) }
                         return@Thread
                     }
@@ -1262,6 +1278,34 @@ private var pendingPdfSelections: BooleanArray? = null
                 runOnUiThread { Toast.makeText(this, getString(R.string.import_unknown_format), Toast.LENGTH_SHORT).show() }
             } catch (e: Exception) {
                 runOnUiThread { Toast.makeText(this, getString(R.string.import_error, e.message ?: ""), Toast.LENGTH_SHORT).show() }
+            }
+        }.start()
+    }
+
+    private fun importFromBerryTreeJson(uri: Uri) {
+        Thread {
+            try {
+                val result = BerryTreeImporter(this).import(uri)
+
+                runOnUiThread {
+                    Toast.makeText(
+                        this,
+                        "BerryTree import: ${result.members} members, " +
+                                "${result.fronts} front entries, ${result.notes} notes, " +
+                                "${result.fields} field values, ${result.groups} folders, " +
+                                "${result.relationships} relationships",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    recreate()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    Toast.makeText(
+                        this,
+                        "BerryTree import failed: ${e.message ?: "Unknown error"}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }.start()
     }

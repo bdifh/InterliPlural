@@ -552,7 +552,7 @@
     <string name="subsystem_member_not_in_main_list">%1$s staat niet in de hoofdledenlijst.</string>
     <string name="who_am_i">Wie ben ik?</string>
     <string name="action_3rd_party_file_import">Derde Partij Plural App Import</string>
-    <string name="desc_3rd_party_file_import">Simply Plural, PluralSpace, Plural Star, Hivemind, PluralKit (ZIP / JSON / Avatars)</string>
+    <string name="desc_3rd_party_file_import">Simply Plural, PluralSpace, Plural Star, Hivemind, BerryTree, PluralKit (ZIP / JSON / Avatars)</string>
     <string name="action_import_file">Bestand Importeren (ZIP / JSON)</string>
     <string name="import_unknown_format">Onbekend of niet-ondersteund bestandsformaat</string>
     <string name="import_empty_file">Leeg of onleesbaar bestand</string>

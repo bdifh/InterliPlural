@@ -685,7 +685,7 @@
     <string name="delete_from_subsystem">Remove from subsystem</string>
     <string name="subsystem_member_not_in_main_list">%1$s is not in the main member list.</string>
     <string name="action_3rd_party_file_import">Third Party Plural App Import</string>
-    <string name="desc_3rd_party_file_import">Simply Plural, PluralSpace, Plural Star, Hivemind, PluralKit (ZIP / JSON / Avatars)</string>
+    <string name="desc_3rd_party_file_import">Simply Plural, PluralSpace, Plural Star, Hivemind, BerryTree, PluralKit (ZIP / JSON / Avatars)</string>
     <string name="action_import_file">Import File (ZIP / JSON)</string>
     <string name="import_unknown_format">Unknown or unsupported file format</string>
     <string name="import_empty_file">Empty or unreadable file</string>
