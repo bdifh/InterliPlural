@@ -335,17 +335,42 @@ class CalendarActivity : BaseActivity() {
         }
         updateTimes()
 
-        val btnReminder = Button(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = if (selectedReminderTime == null) "No Reminder" else "Reminder: " + SimpleDateFormat("dd/MM HH:mm").format(Date(selectedReminderTime!!))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 16 }
+        val noReminderText = getString(R.string.reminder_none)
+
+        val btnReminder = Button(
+            this,
+            null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = 16
+            }
+
+            text = selectedReminderTime?.let {
+                "Reminder: " + SimpleDateFormat("dd/MM HH:mm").format(Date(it))
+            } ?: noReminderText
+
             setOnClickListener {
-                showDateTimePicker(selectedReminderTime ?: startTime) {
-                    selectedReminderTime = it
-                    text = "Reminder: " + SimpleDateFormat("dd/MM HH:mm").format(Date(it))
+                showDateTimePicker(selectedReminderTime ?: startTime) { newTime ->
+                    selectedReminderTime = newTime
+                    text = "Reminder: " +
+                            SimpleDateFormat("dd/MM HH:mm").format(Date(newTime))
                 }
             }
+
+            setOnLongClickListener {
+                if (selectedReminderTime == null) {
+                    return@setOnLongClickListener false
+                }
+
+                selectedReminderTime = null
+                text = noReminderText
+                true
+            }
         }
-        (view.findViewById<View>(R.id.layoutHideIn).parent as LinearLayout).addView(btnReminder, 8)
+
+        (view.findViewById<View>(R.id.layoutHideIn).parent as LinearLayout)
+            .addView(btnReminder, 8)
 
         val builder = androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle(if (event == null) R.string.add_event else R.string.edit_event)
