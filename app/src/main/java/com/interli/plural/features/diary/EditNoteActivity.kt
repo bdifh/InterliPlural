@@ -50,6 +50,9 @@ class EditNoteActivity : BaseActivity() {
     private lateinit var people: List<Person>
     private lateinit var editTitle: EditText
     private lateinit var editContent: EditText
+    private lateinit var contentWarningInput: EditText
+    private lateinit var contentWarningView: TextView
+    private var initialContentWarning = ""
     private var selectedBundleName: String? = null
     private lateinit var markdownView: TextView
     private lateinit var linkedMembersText: TextView
@@ -95,6 +98,8 @@ class EditNoteActivity : BaseActivity() {
         loadData()
         editTitle = findViewById(R.id.editNoteTitle)
         editContent = findViewById(R.id.editNoteContent)
+        contentWarningInput = findViewById(R.id.editNoteContentWarning)
+        contentWarningView = findViewById(R.id.noteContentWarningView)
         markdownView = findViewById(R.id.markdownNoteView)
         linkedMembersText = findViewById(R.id.linkedMembersText)
         selectedBundleText = findViewById(R.id.selectedBundleText)
@@ -123,6 +128,7 @@ class EditNoteActivity : BaseActivity() {
             isEditMode = false
             editTitle.setText(existingNote.title)
             editContent.setText(existingNote.content)
+            contentWarningInput.setText(existingNote.contentWarning.orEmpty())
             selectedBundleName = existingNote.bundleName
             cbProfileOnly.isChecked = existingNote.isProfileOnly
             selectedMemberIds = existingNote.linkedMemberIds?.toMutableList() ?: mutableListOf()
@@ -204,6 +210,7 @@ class EditNoteActivity : BaseActivity() {
         }
         initialTitle = editTitle.text.toString()
         initialContent = editContent.text.toString()
+        initialContentWarning = contentWarningInput.text.toString()
         initialBundle = selectedBundleName ?: ""
         initialMemberIds = selectedMemberIds.toList()
         btnEditMode.setOnClickListener {
@@ -354,6 +361,7 @@ class EditNoteActivity : BaseActivity() {
         } ?: false
         return editTitle.text.toString() != initialTitle ||
                editContent.text.toString() != initialContent ||
+                contentWarningInput.text.toString() != initialContentWarning ||
                (selectedBundleName ?: "") != initialBundle ||
                selectedMemberIds != initialMemberIds ||
                cbProfileOnly.isChecked != initialProfileOnly
@@ -385,14 +393,30 @@ class EditNoteActivity : BaseActivity() {
         findViewById<Button>(R.id.btnChangeNoteDate).visibility =
             if (isEditMode && !isMessage) View.VISIBLE else View.GONE
         val layoutContent = findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.layoutNoteContent)
+        val layoutContentWarning =
+            findViewById<com.google.android.material.textfield.TextInputLayout>(
+                R.id.layoutNoteContentWarning
+            )
         val embedContainer = findViewById<LinearLayout>(R.id.mediaEmbedContainerNote)
         if (isEditMode) {
             layoutContent.visibility = View.VISIBLE
             markdownView.visibility = View.GONE
             editContent.isEnabled = true
             embedContainer.visibility = View.GONE
+            layoutContentWarning.visibility = View.VISIBLE
+            contentWarningView.visibility = View.GONE
         } else {
             layoutContent.visibility = View.GONE
+            layoutContentWarning.visibility = View.GONE
+
+            val warning = contentWarningInput.text.toString().trim()
+            if (warning.isBlank()) {
+                contentWarningView.visibility = View.GONE
+            } else {
+                contentWarningView.text =
+                    getString(R.string.note_content_warning_format, warning)
+                contentWarningView.visibility = View.VISIBLE
+            }
             markdownView.visibility = View.VISIBLE
             val content = editContent.text.toString()
             val processedMarkdown = content.replace("\r\n", "\n").replace("\n", "  \n")
@@ -427,6 +451,8 @@ class EditNoteActivity : BaseActivity() {
         editTitle.setTextColor(textColor)
         editContent.setTextColor(textColor)
         markdownView.setTextColor(textColor)
+        contentWarningInput.setTextColor(textColor)
+        contentWarningView.setTextColor(textColor)
         linkedMembersText.setTextColor(textColor)
         selectedBundleText.setTextColor(textColor)
         findViewById<TextView>(R.id.labelLinkedMembers).setTextColor(textColor)
@@ -436,6 +462,7 @@ class EditNoteActivity : BaseActivity() {
         val states = android.content.res.ColorStateList.valueOf(hintColor)
         layoutTitle.defaultHintTextColor = states
         layoutContent.defaultHintTextColor = states
+        layoutContentWarning.defaultHintTextColor = states
     }
     private fun loadData() {
         val sharedPref = getSharedPreferences("my_app", MODE_PRIVATE)
@@ -488,7 +515,8 @@ class EditNoteActivity : BaseActivity() {
     private fun saveNote() {
         val title = editTitle.text.toString().trim()
         val content = editContent.text.toString().trim()
-        if (title.isEmpty() && content.isEmpty()) {
+        val contentWarning = contentWarningInput.text.toString().trim()
+        if (title.isEmpty() && content.isEmpty() && contentWarning.isEmpty()) {
             finish()
             return
         }
@@ -501,7 +529,8 @@ class EditNoteActivity : BaseActivity() {
                     linkedMemberIds = selectedMemberIds,
                     bundleName = selectedBundleName,
                     linkedTodoListId = selectedTodoId,
-                    isProfileOnly = cbProfileOnly.isChecked
+                    isProfileOnly = cbProfileOnly.isChecked,
+                    contentWarning = contentWarning.ifEmpty { null }
                 )
             )
         } else {
@@ -509,6 +538,7 @@ class EditNoteActivity : BaseActivity() {
             if (note != null) {
                 note.title = title
                 note.content = content
+                note.contentWarning = contentWarning.ifEmpty { null }
                 note.noteEditTimestamp = selectedNoteTimestamp
                 note.linkedMemberIds = selectedMemberIds
                 note.linkedTodoListId = selectedTodoId

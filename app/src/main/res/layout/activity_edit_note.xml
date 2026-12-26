@@ -146,6 +146,36 @@
                         android:inputType="textCapSentences" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/layoutNoteContentWarning"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:hint="@string/hint_content_warning"
+                        app:boxBackgroundMode="none"
+                        app:boxStrokeWidth="0dp">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/editNoteContentWarning"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="top"
+                            android:inputType="textCapSentences|textMultiLine"
+                            android:minLines="1"
+                            android:maxLines="4"
+                            android:paddingStart="0dp"
+                            android:paddingEnd="0dp"
+                            android:background="@null" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                        android:id="@+id/noteContentWarningView"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textStyle="bold"
+                        android:textSize="14sp"
+                        android:visibility="gone" />
                 <TextView
                     android:id="@+id/labelChangeNoteDate"
                     android:layout_width="match_parent"

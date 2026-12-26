@@ -154,7 +154,8 @@ data class DiaryNote(
     var linkedTodoListId: String? = null,
     var isProfileOnly: Boolean = false,
     var nextFronterRecipient: String? = null,
-    var parentNoteId: String? = null
+    var parentNoteId: String? = null,
+    var contentWarning: String? = null
 )
 data class TodoTask(
     var id: String = java.util.UUID.randomUUID().toString(),

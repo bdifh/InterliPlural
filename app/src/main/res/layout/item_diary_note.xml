@@ -25,6 +25,15 @@
             android:textColor="@color/black" />
 
         <TextView
+                android:id="@+id/noteContentWarning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textStyle="bold"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+        <TextView
             android:id="@+id/noteDate"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

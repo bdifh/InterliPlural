@@ -335,6 +335,7 @@ class DiaryActivity : BaseActivity() {
          inner class NoteViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val title: TextView = view.findViewById(R.id.noteTitle)
             val date: TextView = view.findViewById(R.id.noteDate)
+             val contentWarning: TextView = view.findViewById(R.id.noteContentWarning)
              val customDate: TextView = view.findViewById(R.id.noteCustomDate)
             val sender: TextView = view.findViewById(R.id.noteSender)
             val recipients: TextView = view.findViewById(R.id.noteRecipients)
@@ -538,6 +539,18 @@ class DiaryActivity : BaseActivity() {
 
                         holder.linkedMembers.addView(badge)
                     }
+
+                    val warning = note.contentWarning?.trim().orEmpty()
+
+                    holder.contentWarning.visibility =
+                        if (warning.isBlank()) View.GONE else View.VISIBLE
+
+                    if (warning.isNotBlank()) {
+                        holder.contentWarning.text =
+                            getString(R.string.note_content_warning_format, warning)
+                    }
+
+                    holder.contentWarning.setTextColor(textColor)
 
                     markwon.setMarkdown(holder.preview, displayContent.replace("\r\n", "\n").replace("\n", "  \n"))
                     holder.preview.setTextColor(textColor)

@@ -797,5 +797,7 @@
     <string name="active_account_avatar">Actief account: %1$s</string>
     <string name="stats_person_duration_with_days">%1$s: %2$dd %3$du %4$dm</string>
     <string name="relationship_dynamic_spacing">Dynamische tussenruimte</string>
+    <string name="hint_content_warning">Inhoudswaarschuwing (optioneel)</string>
+    <string name="note_content_warning_format">⚠ Inhoudswaarschuwing: %1$s</string>
 
 </resources>

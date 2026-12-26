@@ -142,10 +142,23 @@ class MemberNotesActivity : BaseActivity() {
                 val recipientView = view.findViewById<TextView>(R.id.noteRecipients)
                 val previewView = view.findViewById<TextView>(R.id.notePreview)
                 val embedContainer = view.findViewById<LinearLayout>(R.id.mediaEmbedContainerNoteItem)
+                val contentWarningView =
+                    view.findViewById<TextView>(R.id.noteContentWarning)
                 titleView.setTextColor(textColor)
                 dateView.setTextColor(textColor)
                 recipientView.setTextColor(textColor)
                 previewView.setTextColor(textColor)
+                val warning = note.contentWarning?.trim().orEmpty()
+
+                contentWarningView.visibility =
+                    if (warning.isBlank()) View.GONE else View.VISIBLE
+
+                if (warning.isNotBlank()) {
+                    contentWarningView.text =
+                        getString(R.string.note_content_warning_format, warning)
+                }
+
+                contentWarningView.setTextColor(textColor)
                 titleView.text = note.title ?: getString(R.string.unnamed_note)
                 dateView.text = sdf.format(Date(note.timestamp))
                 if (note.nextFronterRecipient != null) {
