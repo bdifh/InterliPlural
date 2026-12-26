@@ -8,7 +8,14 @@ import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
 import com.interli.plural.R
 import java.io.File
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 
+data class UploadedFont(
+    val id: String,
+    val name: String,
+    val path: String
+)
 object FontHelper {
 
     private var cachedCustomFontPath: String? = null
@@ -27,11 +34,16 @@ object FontHelper {
         family: String,
         style: Int = Typeface.NORMAL
     ): Typeface {
-        val baseTypeface = when (family) {
-            "atkinson" -> ResourcesCompat.getFont(context, R.font.atkinson_hyperlegible)
-            "noto_sans", "sans" -> ResourcesCompat.getFont(context, R.font.noto_sans)
-            "noto_serif", "serif" -> ResourcesCompat.getFont(context, R.font.noto_serif)
-            "custom" -> loadCustomTypeface(context)
+        val baseTypeface = when {
+            family.startsWith("custom:") ->
+                loadCustomTypeface(context, family.removePrefix("custom:"))
+
+            family == "custom" ->
+                loadCustomTypeface(context, null)
+
+            family == "atkinson" -> ResourcesCompat.getFont(context, R.font.atkinson_hyperlegible)
+            family == "noto_sans" || family == "sans" -> ResourcesCompat.getFont(context, R.font.noto_sans)
+            family == "noto_serif" || family == "serif" -> ResourcesCompat.getFont(context, R.font.noto_serif)
             else -> Typeface.DEFAULT
         } ?: Typeface.DEFAULT
 
@@ -39,21 +51,32 @@ object FontHelper {
     }
 
     @Synchronized
-    private fun loadCustomTypeface(context: Context): Typeface? {
-        val path = context
-            .getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
-            .getString("custom_font_path", null)
-            ?: return null
+    private fun loadCustomTypeface(context: Context, fontId: String?): Typeface? {
+        val preferences =
+            context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
 
-        if (cachedCustomFontPath == path) {
-            return cachedCustomTypeface
-        }
+        val path = if (fontId == null) {
+            preferences.getString("custom_font_path", null)
+        } else {
+            val fonts: List<UploadedFont> = try {
+                Gson().fromJson(
+                    preferences.getString("custom_fonts", "[]"),
+                    object : TypeToken<List<UploadedFont>>() {}.type
+                ) ?: emptyList()
+            } catch (_: Exception) {
+                emptyList()
+            }
+
+            fonts.firstOrNull { it.id == fontId }?.path
+        } ?: return null
+
+        if (cachedCustomFontPath == path) return cachedCustomTypeface
 
         val file = File(path)
         val loadedTypeface = if (file.isFile) {
             try {
                 Typeface.createFromFile(file)
-            } catch (exception: Exception) {
+            } catch (_: Exception) {
                 null
             }
         } else {

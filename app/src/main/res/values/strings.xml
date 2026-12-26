@@ -930,4 +930,6 @@
     <string name="relationship_dynamic_spacing">Dynamic Spacing</string>
     <string name="hint_content_warning">Content warning (optional)</string>
     <string name="note_content_warning_format">⚠ Content warning: %1$s</string>
+    <string name="font_delete_confirm">Delete uploaded font “%1$s”?</string>
+    <string name="settings_section_fonts">App Layout Fonts</string>
 </resources>

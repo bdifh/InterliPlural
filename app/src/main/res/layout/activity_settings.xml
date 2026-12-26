@@ -96,146 +96,75 @@
 
                 <!-- Category: Layout -->
                 <LinearLayout
-                    android:id="@+id/layoutSettingsGroup"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+                        android:id="@+id/layoutSettingsGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
 
-                    <!-- App Layout Colours -->
                     <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/settings_section_colors"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:textColor="?attr/colorPrimary"
-                        android:layout_marginBottom="8dp" />
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_section_fonts"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="?attr/colorPrimary"
+                            android:layout_marginBottom="8dp" />
 
                     <Button
-                        android:id="@+id/btnManageThemes"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="16dp"
-                        android:text="@string/action_manage_themes"
-                        app:icon="@android:drawable/ic_menu_gallery"
-                        app:iconGravity="textStart" />
+                            android:id="@+id/btnChangeFontSize"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:text="@string/action_change_font_size" />
 
                     <Button
-                        android:id="@+id/btnThemePriority"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/settings_theme_priority"
-                        app:icon="@android:drawable/ic_menu_sort_by_size"
-                        app:iconGravity="textStart" />
+                            android:id="@+id/btnChangeFont"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="24dp"
+                            android:text="@string/action_change_font" />
 
-                    <!-- Mood Tracker Colours -->
                     <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/settings_section_mood_colors"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:textColor="?attr/colorPrimary"
-                        android:layout_marginTop="16dp"
-                        android:layout_marginBottom="8dp" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center"
-                        android:layout_marginBottom="8dp">
-
-                        <Button
-                            android:id="@+id/btnExportMoodHex"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="4dp"
-                            android:text="Export Mood Hex" />
-
-                        <Button
-                            android:id="@+id/btnImportMoodHex"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="4dp"
-                            android:text="Import Mood Hex" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center"
-                        android:layout_marginBottom="24dp">
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardMood1"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_margin="8dp"
-                            app:cardElevation="2dp"
-                            app:cardCornerRadius="20dp">
-                            <View android:id="@+id/mood1Preview" android:layout_width="match_parent" android:layout_height="match_parent" />
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardMood2"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_margin="8dp"
-                            app:cardElevation="2dp"
-                            app:cardCornerRadius="20dp">
-                            <View android:id="@+id/mood2Preview" android:layout_width="match_parent" android:layout_height="match_parent" />
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardMood3"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_margin="8dp"
-                            app:cardElevation="2dp"
-                            app:cardCornerRadius="20dp">
-                            <View android:id="@+id/mood3Preview" android:layout_width="match_parent" android:layout_height="match_parent" />
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardMood4"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_margin="8dp"
-                            app:cardElevation="2dp"
-                            app:cardCornerRadius="20dp">
-                            <View android:id="@+id/mood4Preview" android:layout_width="match_parent" android:layout_height="match_parent" />
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardMood5"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_margin="8dp"
-                            app:cardElevation="2dp"
-                            app:cardCornerRadius="20dp">
-                            <View android:id="@+id/mood5Preview" android:layout_width="match_parent" android:layout_height="match_parent" />
-                        </com.google.android.material.card.MaterialCardView>
-                    </LinearLayout>
+                            android:text="@string/settings_section_colors"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="?attr/colorPrimary"
+                            android:layout_marginBottom="8dp" />
 
                     <Button
-                        android:id="@+id/btnManageMoodThemes"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="16dp"
-                        android:text="@string/action_manage_mood_themes"
-                        app:icon="@android:drawable/ic_menu_gallery"
-                        app:iconGravity="textStart" />
+                            android:id="@+id/btnManageThemes"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:text="@string/action_manage_themes"
+                            app:icon="@android:drawable/ic_menu_gallery"
+                            app:iconGravity="textStart" />
+
+                    <Button
+                            android:id="@+id/btnThemePriority"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="16dp"
+                            android:text="@string/settings_theme_priority"
+                            app:icon="@android:drawable/ic_menu_sort_by_size"
+                            app:iconGravity="textStart" />
+
+                    <Button
+                            android:id="@+id/btnManageMoodThemes"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:text="@string/action_manage_mood_themes"
+                            app:icon="@android:drawable/ic_menu_gallery"
+                            app:iconGravity="textStart" />
                 </LinearLayout>
 
                 <!-- Category: App Settings -->
@@ -288,22 +217,6 @@
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
                         android:text="@string/action_change_language" />
-
-                    <Button
-                        android:id="@+id/btnChangeFontSize"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/action_change_font_size" />
-
-                    <Button
-                            android:id="@+id/btnChangeFont"
-                            style="@style/Widget.Material3.Button.OutlinedButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="24dp"
-                            android:text="@string/action_change_font" />
 
                     <Button
                         android:id="@+id/btnManageNotifications"

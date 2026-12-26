@@ -112,42 +112,7 @@ class SettingsActivity : BaseActivity() {
             else -> rawStartPage.lowercase()
         }
         captureInitialState()
-        updatePreviews()
-        findViewById<MaterialCardView>(R.id.cardMood1).setOnClickListener {
-            showColorDialog(
-                "Mood 1 (Rad)",
-                moodColors[0],
-                "#fffa94"
-            ) { moodColors[0] = it; updatePreviews() }
-        }
-        findViewById<MaterialCardView>(R.id.cardMood2).setOnClickListener {
-            showColorDialog(
-                "Mood 2 (Good)",
-                moodColors[1],
-                "#54bd44"
-            ) { moodColors[1] = it; updatePreviews() }
-        }
-        findViewById<MaterialCardView>(R.id.cardMood3).setOnClickListener {
-            showColorDialog(
-                "Mood 3 (Meh)",
-                moodColors[2],
-                "#8844bd"
-            ) { moodColors[2] = it; updatePreviews() }
-        }
-        findViewById<MaterialCardView>(R.id.cardMood4).setOnClickListener {
-            showColorDialog(
-                "Mood 4 (Bad)",
-                moodColors[3],
-                "#4446bd"
-            ) { moodColors[3] = it; updatePreviews() }
-        }
-        findViewById<MaterialCardView>(R.id.cardMood5).setOnClickListener {
-            showColorDialog(
-                "Mood 5 (Awful)",
-                moodColors[4],
-                "#3a3a47"
-            ) { moodColors[4] = it; updatePreviews() }
-        }
+
         findViewById<Button>(R.id.btnChangeLanguage).setOnClickListener { showLanguageDialog() }
         findViewById<Button>(R.id.btnChangeFontSize).setOnClickListener { showFontSizeDialog() }
         findViewById<Button>(R.id.btnChangeFont).setOnClickListener {
@@ -161,17 +126,6 @@ class SettingsActivity : BaseActivity() {
         }
         findViewById<Button>(R.id.btnManageMoodThemes).setOnClickListener {
             startActivity(android.content.Intent(this, MoodThemesActivity::class.java))
-        }
-
-        findViewById<Button>(R.id.btnExportMoodHex).setOnClickListener {
-            val hexString = moodColors.joinToString(",")
-            val clipboard = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            val clip = android.content.ClipData.newPlainText("mood_hex", hexString)
-            clipboard.setPrimaryClip(clip)
-            Toast.makeText(this, "Mood Hex copied to clipboard", Toast.LENGTH_SHORT).show()
-        }
-        findViewById<Button>(R.id.btnImportMoodHex).setOnClickListener {
-            showImportMoodHexDialog()
         }
         findViewById<Button>(R.id.btnThemePriority).setOnClickListener {
             showThemePriorityDialog()
@@ -605,7 +559,6 @@ class SettingsActivity : BaseActivity() {
                 sharedPref.edit { putString("theme_priority", codes[i]) }
                 Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
                 d.dismiss()
-                updatePreviews()
                 ColorHelper.applySettings(this)
             }
             .setNegativeButton(R.string.cancel, null)

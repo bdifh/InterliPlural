@@ -21,6 +21,9 @@ import androidx.drawerlayout.widget.DrawerLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.card.MaterialCardView
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import java.util.UUID
 import com.interli.plural.R
 
 class FontSettingsActivity : BaseActivity() {
@@ -87,20 +90,19 @@ class FontSettingsActivity : BaseActivity() {
             cardContainer.addView(createFontCard(familyKey, labelResource))
         }
 
-        val preferences = getSharedPreferences("settings_prefs", MODE_PRIVATE)
-        val savedFontPath = preferences.getString("custom_font_path", null)
-        val savedFontName = preferences.getString("custom_font_name", null)
-
-        if (
-            !savedFontPath.isNullOrBlank() &&
-            File(savedFontPath).isFile
-        ) {
+        loadCustomFonts().forEach { font ->
             val displayName = getString(
                 R.string.font_uploaded_named,
-                savedFontName ?: getString(R.string.font_family_custom)
+                font.name
             )
+
             cardContainer.addView(
-                createFontCard("custom", R.string.font_family_custom, displayName)
+                createFontCard(
+                    familyKey = "custom:${font.id}",
+                    labelResource = R.string.font_family_custom,
+                    labelOverride = displayName,
+                    customFont = font
+                )
             )
         }
 
@@ -119,7 +121,8 @@ class FontSettingsActivity : BaseActivity() {
     private fun createFontCard(
         familyKey: String,
         labelResource: Int,
-        labelOverride: String? = null
+        labelOverride: String? = null,
+        customFont: UploadedFont? = null
     ): MaterialCardView {
         val card = MaterialCardView(this).apply {
             radius = dp(12).toFloat()
@@ -158,6 +161,26 @@ class FontSettingsActivity : BaseActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
         )
+
+        if (customFont != null) {
+            val deleteButton = MaterialButton(this).apply {
+                text = getString(R.string.delete)
+
+                var deleteCountdown = 8
+
+                setOnClickListener {
+                    deleteCountdown--
+
+                    if (deleteCountdown == 0) {
+                        deleteCustomFont(customFont)
+                    } else {
+                        text = deleteCountdown.toString()
+                    }
+                }
+            }
+
+            cardContent.addView(deleteButton)
+        }
 
         card.addView(cardContent)
 
@@ -256,19 +279,19 @@ class FontSettingsActivity : BaseActivity() {
         }
 
         val preferences = getSharedPreferences("settings_prefs", MODE_PRIVATE)
-        val previousFontPath = preferences.getString("custom_font_path", null)
+        val fonts = loadCustomFonts()
+
+        val uploadedFont = UploadedFont(
+            id = UUID.randomUUID().toString(),
+            name = originalName,
+            path = newFontFile.absolutePath
+        )
+
+        fonts.add(uploadedFont)
 
         preferences.edit {
-            putString("custom_font_path", newFontFile.absolutePath)
-            putString("custom_font_name", originalName)
-            putString("font_family", "custom")
-        }
-
-        if (
-            !previousFontPath.isNullOrBlank() &&
-            previousFontPath != newFontFile.absolutePath
-        ) {
-            File(previousFontPath).delete()
+            putString("custom_fonts", Gson().toJson(fonts))
+            putString("font_family", "custom:${uploadedFont.id}")
         }
 
         Toast.makeText(
@@ -277,6 +300,58 @@ class FontSettingsActivity : BaseActivity() {
             Toast.LENGTH_SHORT
         ).show()
 
+        recreate()
+    }
+
+    private fun loadCustomFonts(): MutableList<UploadedFont> {
+        val preferences = getSharedPreferences("settings_prefs", MODE_PRIVATE)
+
+        val fonts: MutableList<UploadedFont> = try {
+            Gson().fromJson(
+                preferences.getString("custom_fonts", "[]"),
+                object : TypeToken<MutableList<UploadedFont>>() {}.type
+            ) ?: mutableListOf()
+        } catch (_: Exception) {
+            mutableListOf()
+        }
+
+        val oldPath = preferences.getString("custom_font_path", null)
+        if (!oldPath.isNullOrBlank() && File(oldPath).isFile &&
+            fonts.none { it.path == oldPath }
+        ) {
+            val oldFont = UploadedFont(
+                id = File(oldPath).name,
+                name = preferences.getString("custom_font_name", null)
+                    ?: getString(R.string.font_family_custom),
+                path = oldPath
+            )
+            fonts.add(oldFont)
+
+            preferences.edit {
+                putString("custom_fonts", Gson().toJson(fonts))
+                if (preferences.getString("font_family", null) == "custom") {
+                    putString("font_family", "custom:${oldFont.id}")
+                }
+            }
+        }
+
+        return fonts.filter { File(it.path).isFile }.toMutableList()
+    }
+
+    private fun deleteCustomFont(font: UploadedFont) {
+        val preferences = getSharedPreferences("settings_prefs", MODE_PRIVATE)
+        val fonts = loadCustomFonts()
+        fonts.removeAll { it.id == font.id }
+
+        preferences.edit {
+            putString("custom_fonts", Gson().toJson(fonts))
+
+            if (preferences.getString("font_family", "system") == "custom:${font.id}") {
+                putString("font_family", "system")
+            }
+        }
+
+        File(font.path).delete()
         recreate()
     }
 

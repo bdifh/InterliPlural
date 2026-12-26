@@ -799,5 +799,7 @@
     <string name="relationship_dynamic_spacing">Dynamische tussenruimte</string>
     <string name="hint_content_warning">Inhoudswaarschuwing (optioneel)</string>
     <string name="note_content_warning_format">⚠ Inhoudswaarschuwing: %1$s</string>
+    <string name="font_delete_confirm">Geüpload lettertype “%1$s” verwijderen?</string>
+    <string name="settings_section_fonts">App Weergave Lettertypes</string>
 
 </resources>
