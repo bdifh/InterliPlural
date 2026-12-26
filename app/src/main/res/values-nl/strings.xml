@@ -806,4 +806,14 @@
     <string name="font_link_members">Leden koppelen</string>
     <string name="font_linked_members">Gekoppelde leden: %1$s</string>
     <string name="font_linked_members_none">Geen leden gekoppeld</string>
+    <string name="switch_period_tracker">Menstruatietracker</string>
+    <string name="period_tracker_title">Menstruatietracker</string>
+    <string name="period_tracker_need_more_cycles">Noteer minstens twee startdatums om een voorspelling te zien.</string>
+    <string name="period_tracker_forecast">Verwacht tussen %1$s en %2$s. Meest waarschijnlijk: %3$s.</string>
+    <string name="period_tracker_log_start">Startdatum noteren</string>
+    <string name="period_tracker_log_end">Einddatum noteren</string>
+    <string name="period_tracker_calendar">Kalender ▾</string>
+    <string name="period_tracker_add_symptom">Dagelijkse symptomen toevoegen of aanpassen</string>
+    <string name="period_tracker_symptoms_hint">Symptomen of notitie voor deze dag</string>
+    <string name="period_tracker_symptoms_title">Dagelijkse symptomen</string>
 </resources>

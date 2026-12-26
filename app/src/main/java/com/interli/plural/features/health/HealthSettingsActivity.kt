@@ -42,6 +42,7 @@ class HealthSettingsActivity : BaseActivity() {
         val switchCustomCounters = findViewById<SwitchCompat>(R.id.switchCustomCounters)
         val switchMedication = findViewById<SwitchCompat>(R.id.switchMedication)
         val switchWeight = findViewById<SwitchCompat>(R.id.switchWeight)
+        val switchPeriodTracker = findViewById<SwitchCompat>(R.id.switchPeriodTracker)
 
         switchHydration.isChecked = settings.showHydration
         switchEaten.isChecked = settings.showEatenCheck
@@ -53,6 +54,7 @@ class HealthSettingsActivity : BaseActivity() {
         switchCustomCounters.isChecked = settings.showCustomCounters
         switchMedication.isChecked = settings.showMedication
         switchWeight.isChecked = settings.showWeight
+        switchPeriodTracker.isChecked = settings.showPeriodTracker
 
         switchHydration.setOnCheckedChangeListener { _, c -> settings.showHydration = c; save() }
         switchEaten.setOnCheckedChangeListener { _, c -> settings.showEatenCheck = c; save() }
@@ -64,6 +66,7 @@ class HealthSettingsActivity : BaseActivity() {
         switchCustomCounters.setOnCheckedChangeListener { _, c -> settings.showCustomCounters = c; save() }
         switchMedication.setOnCheckedChangeListener { _, c -> settings.showMedication = c; save() }
         switchWeight.setOnCheckedChangeListener { _, c -> settings.showWeight = c; save() }
+        switchPeriodTracker.setOnCheckedChangeListener { _, checked -> settings.showPeriodTracker = checked; save() }
 
         findViewById<MaterialButton>(R.id.btnReorderCards)?.setOnClickListener { showReorderCardsDialog() }
         findViewById<MaterialButton>(R.id.btnAddCustomCounter).setOnClickListener { showAddCustomCounterDialog() }
@@ -89,6 +92,7 @@ class HealthSettingsActivity : BaseActivity() {
             "energy" to getString(R.string.switch_energy),
             "rest" to getString(R.string.switch_rest),
             "weight" to getString(R.string.switch_weight),
+            "period" to getString(R.string.switch_period_tracker),
             "medication" to getString(R.string.switch_medication),
             "sensations" to getString(R.string.switch_sensations),
             "counters" to getString(R.string.switch_custom_counters),

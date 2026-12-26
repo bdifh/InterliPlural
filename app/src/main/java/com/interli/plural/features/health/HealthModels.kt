@@ -13,6 +13,7 @@ data class HealthSettings(
     var showMedication: Boolean = false,
     var showWeight: Boolean = false,
     var showNutritionSchedule: Boolean = true,
+    var showPeriodTracker: Boolean = false,
     var cardOrder: List<String> = defaultCardOrder
 ) {
     fun getNormalizedCardOrder(): List<String> {
@@ -33,6 +34,7 @@ data class HealthSettings(
             "energy",
             "rest",
             "weight",
+            "period",
             "medication",
             "sensations",
             "counters",
@@ -112,4 +114,16 @@ data class EnergyRatingSettings(
     var minValue: Int = 1,
     var maxValue: Int = 10,
     var labels: MutableMap<String, String> = mutableMapOf()
+)
+
+data class PeriodCycle(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    var startDay: Long,
+    var endDay: Long? = null,
+    var symptomsByDay: MutableMap<String, String> = mutableMapOf()
+)
+
+data class PeriodTrackerData(
+    var cycles: MutableList<PeriodCycle> = mutableListOf(),
+    var symptomsByDay: MutableMap<String, String> = mutableMapOf()
 )

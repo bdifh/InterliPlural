@@ -459,4 +459,20 @@ object HealthHelper {
         val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         sp.edit().putString("saved_food_items", gson.toJson(list)).apply()
     }
+
+    fun loadPeriodTrackerData(context: Context): PeriodTrackerData {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val json = sp.getString("period_tracker_data", null) ?: return PeriodTrackerData()
+
+        return try {
+            gson.fromJson(json, PeriodTrackerData::class.java) ?: PeriodTrackerData()
+        } catch (_: Exception) {
+            PeriodTrackerData()
+        }
+    }
+
+    fun savePeriodTrackerData(context: Context, data: PeriodTrackerData) {
+        val sp = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        sp.edit().putString("period_tracker_data", gson.toJson(data)).apply()
+    }
 }

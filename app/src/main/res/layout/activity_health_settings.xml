@@ -100,6 +100,13 @@
                     android:padding="8dp" />
 
                 <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/switchPeriodTracker"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/switch_period_tracker"
+                        android:padding="8dp" />
+
+                <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/switchWeight"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

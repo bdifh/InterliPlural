@@ -937,4 +937,14 @@
     <string name="font_link_members">Link members</string>
     <string name="font_linked_members">Linked members: %1$s</string>
     <string name="font_linked_members_none">No members linked</string>
+    <string name="switch_period_tracker">Period tracker</string>
+    <string name="period_tracker_title">Period tracker</string>
+    <string name="period_tracker_need_more_cycles">Record at least two cycle start dates to see a forecast.</string>
+    <string name="period_tracker_forecast">Expected between %1$s and %2$s. Most likely: %3$s.</string>
+    <string name="period_tracker_log_start">Log start date</string>
+    <string name="period_tracker_log_end">Log end date</string>
+    <string name="period_tracker_calendar">Calendar ▾</string>
+    <string name="period_tracker_add_symptom">Add or edit daily symptoms</string>
+    <string name="period_tracker_symptoms_hint">Symptoms or notes for this day</string>
+    <string name="period_tracker_symptoms_title">Daily symptoms</string>
 </resources>

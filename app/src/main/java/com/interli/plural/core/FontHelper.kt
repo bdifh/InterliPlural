@@ -67,6 +67,10 @@ object FontHelper {
         }
     }
 
+    fun currentFontSizeMultiplier(context: Context): Float {
+        return fontSizeMultiplierForFamily(context, effectiveFamily(context))
+    }
+
     private fun effectiveFamily(context: Context): String {
         val settings = context.getSharedPreferences(
             "settings_prefs",
