@@ -3694,14 +3694,21 @@ class HealthActivity : BaseActivity() {
             settings = settings,
             sensation = sensation
         ) {
-            sensation.ratingSettings = settings
-
-            val minimum = if (settings.useThumbs) 1 else settings.minValue
-            val maximum = if (settings.useThumbs) 5 else settings.maxValue
-            sensation.intensity = sensation.intensity.coerceIn(minimum, maximum)
-
             val sensations = HealthHelper.loadSensations(this)
-            HealthHelper.saveSensations(this, sensations)
+            val savedSensation = sensations.firstOrNull { it.id == sensation.id }
+
+            if (savedSensation != null) {
+                savedSensation.name = sensation.name
+                savedSensation.ratingSettings = settings
+
+                val minimum = if (settings.useThumbs) 1 else settings.minValue
+                val maximum = if (settings.useThumbs) 5 else settings.maxValue
+                savedSensation.intensity =
+                    savedSensation.intensity.coerceIn(minimum, maximum)
+
+                HealthHelper.saveSensations(this, sensations)
+            }
+
             renderHealthPage()
         }
     }
