@@ -6,4 +6,5 @@
     <item name="action_add_group" type="id" />
     <item name="envSpinner" type="id" />
     <item name="status_bar_background" type="id" />
+    <item name="font_base_size_sp" type="id" />
 </resources>

@@ -18,6 +18,9 @@ import android.widget.RadioButton
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.drawerlayout.widget.DrawerLayout
+import android.widget.NumberPicker
+import com.interli.plural.Group
+import com.interli.plural.features.member.MemberHelper
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.card.MaterialCardView
@@ -29,6 +32,7 @@ import com.interli.plural.R
 class FontSettingsActivity : BaseActivity() {
 
     private lateinit var pageRoot: View
+    private lateinit var saveButton: MaterialButton
     private lateinit var toolbar: MaterialToolbar
     private lateinit var titleView: TextView
     private lateinit var cardContainer: LinearLayout
@@ -84,6 +88,13 @@ class FontSettingsActivity : BaseActivity() {
                     "application/x-font-opentype"
                 )
             )
+        }
+
+        saveButton = findViewById(R.id.btnSaveFontSettings)
+        saveButton.setOnClickListener {
+            applySelectedFontToScreen()
+            Toast.makeText(this, R.string.settings_saved, Toast.LENGTH_SHORT).show()
+            finish()
         }
 
         families.forEach { (familyKey, labelResource) ->
@@ -162,6 +173,64 @@ class FontSettingsActivity : BaseActivity() {
             )
         )
 
+        val actionsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(8)
+            }
+        }
+
+        val sizeButton = MaterialButton(this).apply {
+            text = getString(
+                R.string.font_size_percent,
+                (FontHelper.fontSizeMultiplierForFamily(
+                    this@FontSettingsActivity,
+                    familyKey
+                ) * 100).toInt()
+            )
+            setOnClickListener {
+                showFontSizeDialog(familyKey) { percent ->
+                    text = getString(R.string.font_size_percent, percent)
+                    applySelectedFontToScreen()
+                    applyPreviewFonts()
+                }
+            }
+        }
+
+        val linkMembersButton = MaterialButton(this).apply {
+            text = getString(R.string.font_link_members)
+            setOnClickListener {
+                showFontMemberDialog(familyKey)
+            }
+        }
+
+        actionsRow.addView(
+            sizeButton,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(4)
+            }
+        )
+        actionsRow.addView(
+            linkMembersButton,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dp(4)
+            }
+        )
+
+        cardContent.addView(actionsRow)
+
+        val linkedMembersText = TextView(this).apply {
+            text = getLinkedMembersLabel(familyKey)
+            setTextColor(ColorHelper.getTextColor(this@FontSettingsActivity))
+            textSize = 14f
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        cardContent.addView(linkedMembersText)
+
         if (customFont != null) {
             val deleteButton = MaterialButton(this).apply {
                 text = getString(R.string.delete)
@@ -226,6 +295,10 @@ class FontSettingsActivity : BaseActivity() {
     private fun applyPreviewFonts() {
         previews.forEach { (familyKey, preview) ->
             preview.typeface = FontHelper.typefaceForFamily(this, familyKey)
+            preview.setTextSize(
+                android.util.TypedValue.COMPLEX_UNIT_SP,
+                18f * FontHelper.fontSizeMultiplierForFamily(this, familyKey)
+            )
         }
     }
 
@@ -303,6 +376,127 @@ class FontSettingsActivity : BaseActivity() {
         recreate()
     }
 
+    private fun showFontSizeDialog(
+        familyKey: String,
+        onSaved: (Int) -> Unit
+    ) {
+        val preferences = getSharedPreferences("settings_prefs", MODE_PRIVATE)
+        val preferenceKey = "font_size_multiplier_$familyKey"
+        val currentMultiplier = preferences.getFloat(preferenceKey, 1f)
+
+        val preview = TextView(this).apply {
+            setTextColor(ColorHelper.getTextColor(this@FontSettingsActivity))
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(20))
+        }
+
+        val seekBar = android.widget.SeekBar(this).apply {
+            max = 100
+            progress = ((currentMultiplier - 0.75f) * 100)
+                .toInt()
+                .coerceIn(0, 100)
+        }
+
+        fun updatePreview(progress: Int) {
+            val multiplier = 0.75f + progress / 100f
+            preview.text = getString(
+                R.string.font_size_percent,
+                (multiplier * 100).toInt()
+            )
+            preview.textSize = 16f * (multiplier / currentMultiplier)
+        }
+
+        updatePreview(seekBar.progress)
+
+        seekBar.setOnSeekBarChangeListener(
+            object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(
+                    seekBar: android.widget.SeekBar?,
+                    progress: Int,
+                    fromUser: Boolean
+                ) {
+                    updatePreview(progress)
+                }
+
+                override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            }
+        )
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(8))
+            addView(preview)
+            addView(seekBar)
+        }
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.font_size_dialog_title)
+            .setView(content)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val multiplier = 0.75f + seekBar.progress / 100f
+                preferences.edit {
+                    putFloat(preferenceKey, multiplier)
+                }
+                onSaved((multiplier * 100).toInt())
+            }
+            .show()
+            .also { ColorHelper.styleAlertDialog(it, this) }
+    }
+
+    private fun getLinkedMembersLabel(familyKey: String): String {
+        val names = MemberHelper.loadAllPeople(this)
+            .filter { it.linkedFontId == familyKey && !it.isArchived && !it.isSysmediaOnly }
+            .map { it.name }
+
+        return if (names.isEmpty()) {
+            getString(R.string.font_linked_members_none)
+        } else {
+            getString(R.string.font_linked_members, names.joinToString(", "))
+        }
+    }
+
+    private fun showFontMemberDialog(familyKey: String) {
+        val people = MemberHelper.loadAllPeople(this)
+        val appPreferences = getSharedPreferences("my_app", MODE_PRIVATE)
+
+        val groups: List<Group> = try {
+            Gson().fromJson(
+                appPreferences.getString("groups_list", "[]"),
+                object : TypeToken<List<Group>>() {}.type
+            ) ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        val selectedIds = people
+            .filter { it.linkedFontId == familyKey }
+            .map { it.id }
+
+        DialogHelper.showMemberSelectionDialog(
+            this,
+            getString(R.string.font_link_members),
+            people,
+            groups,
+            selectedIds
+        ) { newSelectedIds ->
+            val allPeople = MemberHelper.loadAllPeople(this)
+
+            allPeople.forEach { person ->
+                if (person.linkedFontId == familyKey) {
+                    person.linkedFontId = null
+                }
+                if (person.id in newSelectedIds) {
+                    person.linkedFontId = familyKey
+                }
+            }
+
+            MemberHelper.savePeople(this, allPeople)
+            recreate()
+        }
+    }
+
     private fun loadCustomFonts(): MutableList<UploadedFont> {
         val preferences = getSharedPreferences("settings_prefs", MODE_PRIVATE)
 
@@ -350,6 +544,11 @@ class FontSettingsActivity : BaseActivity() {
                 putString("font_family", "system")
             }
         }
+
+        val people = MemberHelper.loadAllPeople(this)
+        people.filter { it.linkedFontId == "custom:${font.id}" }
+            .forEach { it.linkedFontId = null }
+        MemberHelper.savePeople(this, people)
 
         File(font.path).delete()
         recreate()

@@ -801,5 +801,9 @@
     <string name="note_content_warning_format">⚠ Inhoudswaarschuwing: %1$s</string>
     <string name="font_delete_confirm">Geüpload lettertype “%1$s” verwijderen?</string>
     <string name="settings_section_fonts">App Weergave Lettertypes</string>
-
+    <string name="font_size_percent">Grootte: %1$d%%</string>
+    <string name="font_size_dialog_title">Lettergrootte</string>
+    <string name="font_link_members">Leden koppelen</string>
+    <string name="font_linked_members">Gekoppelde leden: %1$s</string>
+    <string name="font_linked_members_none">Geen leden gekoppeld</string>
 </resources>

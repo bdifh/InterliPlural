@@ -932,4 +932,9 @@
     <string name="note_content_warning_format">⚠ Content warning: %1$s</string>
     <string name="font_delete_confirm">Delete uploaded font “%1$s”?</string>
     <string name="settings_section_fonts">App Layout Fonts</string>
+    <string name="font_size_percent">Size: %1$d%%</string>
+    <string name="font_size_dialog_title">Font size</string>
+    <string name="font_link_members">Link members</string>
+    <string name="font_linked_members">Linked members: %1$s</string>
+    <string name="font_linked_members_none">No members linked</string>
 </resources>

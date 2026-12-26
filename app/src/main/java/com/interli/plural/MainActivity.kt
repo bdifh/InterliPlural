@@ -67,6 +67,7 @@ data class Person(
     var isSysmediaOnly: Boolean = false,
     var isArchived: Boolean = false,
     var linkedThemeId: String? = null,
+    var linkedFontId: String? = null,
     var linkedMoodThemeId: String? = null,
     var preferences: MutableList<MemberPreference>? = mutableListOf(),
     var sourcePictureUri: String? = null,
