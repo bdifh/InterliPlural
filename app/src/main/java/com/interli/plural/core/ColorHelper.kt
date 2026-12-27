@@ -50,10 +50,10 @@ object ColorHelper {
     fun applySettings(activity: Activity) {
         val effectiveTheme = getEffectiveTheme(activity)
         val sharedPref = activity.getSharedPreferences("settings_prefs", Activity.MODE_PRIVATE)
-        val bgHex = effectiveTheme?.bgColor ?: sharedPref.getString("bg_color", "#FFFDF0") ?: "#FFFDF0"
-        val btnHex = effectiveTheme?.btnColor ?: sharedPref.getString("btn_color", "#7D4EBA") ?: "#7D4EBA"
-        val btnTextHex = effectiveTheme?.btnTextColor ?: sharedPref.getString("btn_text_color", "#D2B8F5") ?: "#D2B8F5"
-        val textHex = effectiveTheme?.textColor ?: sharedPref.getString("text_color", "#1A1811") ?: "#1A1811"
+        val bgHex = effectiveTheme?.bgColor ?: sharedPref.getString("bg_color", "#373045") ?: "#373045"
+        val btnHex = effectiveTheme?.btnColor ?: sharedPref.getString("btn_color", "#C3A6F7") ?: "#C3A6F7"
+        val btnTextHex = effectiveTheme?.btnTextColor ?: sharedPref.getString("btn_text_color", "#21182A") ?: "#21182A"
+        val textHex = effectiveTheme?.textColor ?: sharedPref.getString("text_color", "#B097AC") ?: "#B097AC"
         try {
             val bgColor = bgHex.toColorInt()
             val btnColor = btnHex.toColorInt()
@@ -472,38 +472,38 @@ object ColorHelper {
     }
     fun getBgColor(context: android.content.Context): Int {
         val effectiveTheme = getEffectiveTheme(context)
-        if (effectiveTheme != null) return try { effectiveTheme.bgColor.toColorInt() } catch(_: Exception) { "#FFFDF0".toColorInt() }
+        if (effectiveTheme != null) return try { effectiveTheme.bgColor.toColorInt() } catch(_: Exception) { "#373045".toColorInt() }
         val sharedPref = context.getSharedPreferences("settings_prefs", android.content.Context.MODE_PRIVATE)
-        val bgHex = sharedPref.getString("bg_color", "#FFFDF0") ?: "#FFFDF0"
-        return try { bgHex.toColorInt() } catch (_: Exception) { "#FFFDF0".toColorInt() }
+        val bgHex = sharedPref.getString("bg_color", "#373045") ?: "#373045"
+        return try { bgHex.toColorInt() } catch (_: Exception) { "#373045".toColorInt() }
     }
     fun getFrontColor(context: android.content.Context): Int {
         val effectiveTheme = getEffectiveTheme(context)
-        if (effectiveTheme != null) return try { effectiveTheme.frontColor.toColorInt() } catch(_: Exception) { "#FCF09F".toColorInt() }
+        if (effectiveTheme != null) return try { effectiveTheme.frontColor.toColorInt() } catch(_: Exception) { "#5C502E".toColorInt() }
         val sharedPref = context.getSharedPreferences("settings_prefs", android.content.Context.MODE_PRIVATE)
-        val frontHex = sharedPref.getString("front_color", "#FCF09F") ?: "#FCF09F"
-        return try { frontHex.toColorInt() } catch (_: Exception) { "#FCF09F".toColorInt() }
+        val frontHex = sharedPref.getString("front_color", "#5C502E") ?: "#5C502E"
+        return try { frontHex.toColorInt() } catch (_: Exception) { "#5C502E".toColorInt() }
     }
     fun getTextColor(context: android.content.Context): Int {
         val effectiveTheme = getEffectiveTheme(context)
-        if (effectiveTheme != null) return try { effectiveTheme.textColor.toColorInt() } catch(_: Exception) { "#1A1811".toColorInt() }
+        if (effectiveTheme != null) return try { effectiveTheme.textColor.toColorInt() } catch(_: Exception) { "#B097AC".toColorInt() }
         val sharedPref = context.getSharedPreferences("settings_prefs", android.content.Context.MODE_PRIVATE)
-        val textHex = sharedPref.getString("text_color", "#1A1811") ?: "#1A1811"
-        return try { textHex.toColorInt() } catch (_: Exception) { "#1A1811".toColorInt() }
+        val textHex = sharedPref.getString("text_color", "#B097AC") ?: "#B097AC"
+        return try { textHex.toColorInt() } catch (_: Exception) { "#B097AC".toColorInt() }
     }
     fun getBtnColor(context: android.content.Context): Int {
         val effectiveTheme = getEffectiveTheme(context)
-        if (effectiveTheme != null) return try { effectiveTheme.btnColor.toColorInt() } catch(_: Exception) { "#7D4EBA".toColorInt() }
+        if (effectiveTheme != null) return try { effectiveTheme.btnColor.toColorInt() } catch(_: Exception) { "#C3A6F7".toColorInt() }
         val sharedPref = context.getSharedPreferences("settings_prefs", android.content.Context.MODE_PRIVATE)
-        val btnHex = sharedPref.getString("btn_color", "#7D4EBA") ?: "#7D4EBA"
-        return try { btnHex.toColorInt() } catch (_: Exception) { "#7D4EBA".toColorInt() }
+        val btnHex = sharedPref.getString("btn_color", "#C3A6F7") ?: "#C3A6F7"
+        return try { btnHex.toColorInt() } catch (_: Exception) { "#C3A6F7".toColorInt() }
     }
     fun getBtnTextColor(context: android.content.Context): Int {
         val effectiveTheme = getEffectiveTheme(context)
-        if (effectiveTheme != null) return try { effectiveTheme.btnTextColor.toColorInt() } catch(_: Exception) { "#D2B8F5".toColorInt() }
+        if (effectiveTheme != null) return try { effectiveTheme.btnTextColor.toColorInt() } catch(_: Exception) { "#21182A".toColorInt() }
         val sharedPref = context.getSharedPreferences("settings_prefs", android.content.Context.MODE_PRIVATE)
-        val btnTextHex = sharedPref.getString("btn_text_color", "#D2B8F5") ?: "#D2B8F5"
-        return try { btnTextHex.toColorInt() } catch (_: Exception) { "#D2B8F5".toColorInt() }
+        val btnTextHex = sharedPref.getString("btn_text_color", "#21182A") ?: "#21182A"
+        return try { btnTextHex.toColorInt() } catch (_: Exception) { "#21182A".toColorInt() }
     }
     fun <T> createThemedAdapter(context: android.content.Context, items: List<T>): android.widget.ArrayAdapter<T> {
         val textColor = getTextColor(context)

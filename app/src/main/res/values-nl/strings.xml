@@ -834,4 +834,6 @@
     <string name="period_tracker_unmark_day">Menstruatiemarkering van deze dag verwijderen</string>
     <string name="period_tracker_edit_symptoms">Symptomen bekijken of aanpassen</string>
     <string name="period_tracker_day_is_period">Dit was een menstruatiedag</string>
+    <string name="theme_default_dark">Donker (standaard)</string>
+    <string name="theme_default_light">Licht</string>
 </resources>

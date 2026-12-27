@@ -26,11 +26,11 @@ class ThemesActivity : BaseActivity() {
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: ThemesAdapter
     private var themes: MutableList<AppTheme> = mutableListOf()
-    private var bgHex = "#FFFDF0"
-    private var btnHex = "#7D4EBA"
-    private var btnTextHex = "#D2B8F5"
-    private var frontHex = "#FCF09F"
-    private var textHex = "#1A1811"
+    private var bgHex = "#373045"
+    private var btnHex = "#C3A6F7"
+    private var btnTextHex = "#21182A"
+    private var frontHex = "#5C502E"
+    private var textHex = "#B097AC"
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_themes)
@@ -82,11 +82,11 @@ class ThemesActivity : BaseActivity() {
         )
         recyclerView.adapter = adapter
         val sharedPref = getSharedPreferences("settings_prefs", MODE_PRIVATE)
-        bgHex = sharedPref.getString("bg_color", "#FFFDF0") ?: "#FFFDF0"
-        btnHex = sharedPref.getString("btn_color", "#7D4EBA") ?: "#7D4EBA"
-        btnTextHex = sharedPref.getString("btn_text_color", "#D2B8F5") ?: "#D2B8F5"
-        frontHex = sharedPref.getString("front_color", "#FCF09F") ?: "#FCF09F"
-        textHex = sharedPref.getString("text_color", "#1A1811") ?: "#1A1811"
+        bgHex = sharedPref.getString("bg_color", "#373045") ?: "#373045"
+        btnHex = sharedPref.getString("btn_color", "#C3A6F7") ?: "#C3A6F7"
+        btnTextHex = sharedPref.getString("btn_text_color", "#21182A") ?: "#21182A"
+        frontHex = sharedPref.getString("front_color", "#5C502E") ?: "#5C502E"
+        textHex = sharedPref.getString("text_color", "#B097AC") ?: "#B097AC"
         updatePreviews()
         findViewById<View>(R.id.cardBgColor).setOnClickListener {
             showSimpleColorPicker(getString(R.string.hint_bg_color), 1, bgHex) { bgHex = it; updatePreviews() }
@@ -137,7 +137,60 @@ class ThemesActivity : BaseActivity() {
         val sp = getSharedPreferences("settings_prefs", MODE_PRIVATE)
         val themesJson = sp.getString("saved_themes", "[]") ?: "[]"
         val type = object : TypeToken<MutableList<AppTheme>>() {}.type
-        themes = Gson().fromJson(themesJson, type) ?: mutableListOf()
+
+        val savedThemes: MutableList<AppTheme> = try {
+            Gson().fromJson(themesJson, type) ?: mutableListOf()
+        } catch (_: Exception) {
+            mutableListOf()
+        }
+
+        val builtInThemes = listOf(
+            AppTheme(
+                id = "interli_builtin_dark",
+                name = getString(R.string.theme_default_dark),
+                bgColor = "#373045",
+                btnColor = "#C3A6F7",
+                btnTextColor = "#21182A",
+                frontColor = "#5C502E",
+                textColor = "#B097AC"
+            ),
+            AppTheme(
+                id = "interli_builtin_light",
+                name = getString(R.string.theme_default_light),
+                bgColor = "#FFFDF0",
+                btnColor = "#7D4EBA",
+                btnTextColor = "#D2B8F5",
+                frontColor = "#FCF09F",
+                textColor = "#1A1811"
+            )
+        )
+
+        val builtInIds = builtInThemes.map { it.id }.toSet()
+        themes = (
+                builtInThemes + savedThemes.filterNot { it.id in builtInIds }
+                ).toMutableList()
+
+        val hasSavedColors = listOf(
+            "bg_color",
+            "btn_color",
+            "btn_text_color",
+            "front_color",
+            "text_color"
+        ).any { sp.contains(it) }
+
+        if (
+            sp.getString("default_theme_id", null) == null &&
+            !hasSavedColors &&
+            savedThemes.isEmpty()
+        ) {
+            sp.edit(commit = true) {
+                putString("default_theme_id", "interli_builtin_dark")
+            }
+        }
+
+        sp.edit(commit = true) {
+            putString("saved_themes", Gson().toJson(themes))
+        }
     }
     private fun saveThemes() {
         val sp = getSharedPreferences("settings_prefs", MODE_PRIVATE)
@@ -435,34 +488,52 @@ class ThemesActivity : BaseActivity() {
         }
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val theme = items[position]
+            val isBuiltIn = theme.id.startsWith("interli_builtin_")
             val sp = getSharedPreferences("settings_prefs", MODE_PRIVATE)
             val defaultId = sp.getString("default_theme_id", null)
             val multiId = sp.getString("multi_front_theme_id", null)
             val currentAppBg = ColorHelper.getBgColor(this@ThemesActivity)
+
             (holder.itemView as? com.google.android.material.card.MaterialCardView)?.setCardBackgroundColor(currentAppBg)
             holder.tvThemeName.text = theme.name
-            holder.tvThemeName.setOnClickListener { showRenameDialog(theme) }
+            holder.tvThemeName.setOnClickListener { if (!isBuiltIn) showRenameDialog(theme) }
+
             holder.viewColor1.setBackgroundColor(theme.bgColor.toColorInt())
             holder.viewColor2.setBackgroundColor(theme.btnColor.toColorInt())
             holder.viewColor3.setBackgroundColor(theme.btnTextColor.toColorInt())
             holder.viewColor4.setBackgroundColor(theme.frontColor.toColorInt())
             holder.viewColor5.setBackgroundColor(theme.textColor.toColorInt())
+
             holder.tvHex1.text = theme.bgColor
             holder.tvHex2.text = theme.btnColor
             holder.tvHex3.text = theme.btnTextColor
             holder.tvHex4.text = theme.frontColor
             holder.tvHex5.text = theme.textColor
+
             holder.tvHex1.setOnClickListener { copyToClipboard(theme.bgColor) }
             holder.tvHex2.setOnClickListener { copyToClipboard(theme.btnColor) }
             holder.tvHex3.setOnClickListener { copyToClipboard(theme.btnTextColor) }
             holder.tvHex4.setOnClickListener { copyToClipboard(theme.frontColor) }
             holder.tvHex5.setOnClickListener { copyToClipboard(theme.textColor) }
-            holder.viewColor1.setOnClickListener { showColorPicker(theme, 1) }
-            holder.viewColor2.setOnClickListener { showColorPicker(theme, 2) }
-            holder.viewColor3.setOnClickListener { showColorPicker(theme, 3) }
-            holder.viewColor4.setOnClickListener { showColorPicker(theme, 4) }
-            holder.viewColor5.setOnClickListener { showColorPicker(theme, 5) }
+
+            holder.viewColor1.setOnClickListener {
+                if (!isBuiltIn) showColorPicker(theme, 1)
+            }
+            holder.viewColor2.setOnClickListener {
+                if (!isBuiltIn) showColorPicker(theme, 2)
+            }
+            holder.viewColor3.setOnClickListener {
+                if (!isBuiltIn) showColorPicker(theme, 3)
+            }
+            holder.viewColor4.setOnClickListener {
+                if (!isBuiltIn) showColorPicker(theme, 4)
+            }
+            holder.viewColor5.setOnClickListener {
+                if (!isBuiltIn) showColorPicker(theme, 5)
+            }
+
             holder.btnDuplicate.setOnClickListener { onDuplicate(theme) }
+
             holder.btnExportHex.setOnClickListener {
                 val hexString = "${theme.bgColor},${theme.btnColor},${theme.btnTextColor},${theme.frontColor},${theme.textColor}"
                 val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
@@ -470,19 +541,29 @@ class ThemesActivity : BaseActivity() {
                 clipboard.setPrimaryClip(clip)
                 Toast.makeText(this@ThemesActivity, "Theme Hex copied to clipboard", Toast.LENGTH_SHORT).show()
             }
-            holder.btnDelete.setOnClickListener { onDelete(theme) }
+
+            holder.btnDelete.visibility =
+                if (isBuiltIn) View.GONE else View.VISIBLE
+
+            holder.btnDelete.setOnClickListener {
+                if (!isBuiltIn) onDelete(theme)
+            }
+
             holder.btnSetDefault.setOnClickListener { onSetDefault(theme) }
             holder.btnSetMulti.setOnClickListener { onSetMulti(theme) }
             holder.btnLinkMember.setOnClickListener { onLinkMember(theme) }
             holder.btnLinkCoFront.setOnClickListener { onLinkCoFront(theme) }
+
             val textColor = ColorHelper.getTextColor(this@ThemesActivity)
             val btnColor = ColorHelper.getBtnColor(this@ThemesActivity)
             holder.tvThemeName.setTextColor(textColor)
+
             holder.tvHex1.setTextColor(textColor)
             holder.tvHex2.setTextColor(textColor)
             holder.tvHex3.setTextColor(textColor)
             holder.tvHex4.setTextColor(textColor)
             holder.tvHex5.setTextColor(textColor)
+
             holder.btnSetDefault.setTextColor(if (theme.id == defaultId) btnColor else textColor)
             holder.btnSetMulti.setTextColor(if (theme.id == multiId) btnColor else textColor)
             holder.btnSetDefault.iconTint = android.content.res.ColorStateList.valueOf(if (theme.id == defaultId) btnColor else textColor)
@@ -494,6 +575,7 @@ class ThemesActivity : BaseActivity() {
             holder.btnDelete.imageTintList = android.content.res.ColorStateList.valueOf(textColor)
             holder.btnDuplicate.imageTintList = android.content.res.ColorStateList.valueOf(textColor)
             holder.btnExportHex.imageTintList = android.content.res.ColorStateList.valueOf(textColor)
+
             val statusParts = mutableListOf<String>()
             if (theme.id == defaultId) statusParts.add(getString(R.string.theme_none))
             if (theme.id == multiId) statusParts.add(getString(R.string.label_multi))
@@ -501,9 +583,11 @@ class ThemesActivity : BaseActivity() {
             val coFrontThemes: List<CoFrontTheme> = Gson().fromJson(coFrontThemesJson, object : TypeToken<List<CoFrontTheme>>() {}.type) ?: emptyList()
             val comboCount = coFrontThemes.count { it.themeId == theme.id }
             if (comboCount > 0) statusParts.add("${getString(R.string.stats_co_fronting)}: $comboCount")
+
             holder.tvStatus.visibility = if (statusParts.isNotEmpty()) View.VISIBLE else View.GONE
             holder.tvStatus.text = statusParts.joinToString(" | ")
             holder.tvStatus.setTextColor(textColor)
+
             val appSp = getSharedPreferences("my_app", MODE_PRIVATE)
             val peopleJson = appSp.getString("people_list", "[]")
             val people: List<Person> = Gson().fromJson(peopleJson, object : TypeToken<List<Person>>() {}.type) ?: emptyList()
@@ -514,6 +598,7 @@ class ThemesActivity : BaseActivity() {
             val details = mutableListOf<String>()
             if (linkedMembers.isNotEmpty()) details.add("${getString(R.string.label_person)} ${linkedMembers.joinToString(", ")}")
             if (linkedCombos.isNotEmpty()) details.add("${getString(R.string.stats_co_fronting)}: ${linkedCombos.joinToString(" | ")}")
+
             if (details.isNotEmpty()) {
                 holder.tvLinkedDetails.visibility = View.VISIBLE
                 holder.tvLinkedDetails.text = details.joinToString("\n")
@@ -524,6 +609,7 @@ class ThemesActivity : BaseActivity() {
                 holder.tvLinkedDetails.visibility = View.GONE
             }
         }
+
         private fun copyToClipboard(hex: String) {
             val clipboard = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
             val clip = android.content.ClipData.newPlainText("hex_color", hex)

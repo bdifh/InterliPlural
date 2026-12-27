@@ -55,19 +55,19 @@ class PersonAdapter(
         return AdapterColors(
             background = parseColor(
                 theme?.bgColor ?: preferences.getString("bg_color", null),
-                "#FFFDF0"
+                "#373045"
             ),
             text = parseColor(
                 theme?.textColor ?: preferences.getString("text_color", null),
-                "#1A1811"
+                "#B097AC"
             ),
             button = parseColor(
                 theme?.btnColor ?: preferences.getString("btn_color", null),
-                "#7D4EBA"
+                "#C3A6F7"
             ),
             buttonText = parseColor(
                 theme?.btnTextColor ?: preferences.getString("btn_text_color", null),
-                "#D2B8F5"
+                "#21182A"
             )
         )
     }

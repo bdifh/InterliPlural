@@ -47,11 +47,11 @@ import java.util.*
 import java.util.Collections
 
 class SettingsActivity : BaseActivity() {
-    private var bgHex = "#FFFDF0"
-    private var btnHex = "#7D4EBA"
-    private var btnTextHex = "#D2B8F5"
-    private var frontHex = "#FCF09F"
-    private var textHex = "#1A1811"
+    private var bgHex = "#373045"
+    private var btnHex = "#C3A6F7"
+    private var btnTextHex = "#21182A"
+    private var frontHex = "#5C502E"
+    private var textHex = ""
     private val moodColors = mutableListOf("#fffa94", "#54bd44", "#8844bd", "#4446bd", "#3a3a47")
     private var selectedLangCode = "en"
     private var selectedStartPage = "members"
@@ -90,11 +90,11 @@ class SettingsActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
         val sharedPref = getSharedPreferences("settings_prefs", MODE_PRIVATE)
-        bgHex = sharedPref.getString("bg_color", "#FFFDF0") ?: "#FFFDF0"
-        btnHex = sharedPref.getString("btn_color", "#7D4EBA") ?: "#7D4EBA"
-        btnTextHex = sharedPref.getString("btn_text_color", "#D2B8F5") ?: "#D2B8F5"
-        frontHex = sharedPref.getString("front_color", "#FCF09F") ?: "#FCF09F"
-        textHex = sharedPref.getString("text_color", "#1A1811") ?: "#1A1811"
+        bgHex = sharedPref.getString("bg_color", "#373045") ?: "#373045"
+        btnHex = sharedPref.getString("btn_color", "#C3A6F7") ?: "#C3A6F7"
+        btnTextHex = sharedPref.getString("btn_text_color", "#21182A") ?: "#21182A"
+        frontHex = sharedPref.getString("front_color", "#5C502E") ?: "#5C502E"
+        textHex = sharedPref.getString("text_color", "#B097AC") ?: "#B097AC"
         moodColors[0] = sharedPref.getString("mood_color_1", "#fffa94") ?: "#fffa94"
         moodColors[1] = sharedPref.getString("mood_color_2", "#54bd44") ?: "#54bd44"
         moodColors[2] = sharedPref.getString("mood_color_3", "#8844bd") ?: "#8844bd"

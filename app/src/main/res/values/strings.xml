@@ -965,4 +965,6 @@
     <string name="period_tracker_unmark_day">Remove the period mark from this day</string>
     <string name="period_tracker_edit_symptoms">View or edit symptoms</string>
     <string name="period_tracker_day_is_period">This was a period day</string>
+    <string name="theme_default_dark">Default Dark</string>
+    <string name="theme_default_light">Default Light</string>
 </resources>
