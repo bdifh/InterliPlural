@@ -816,4 +816,22 @@
     <string name="period_tracker_add_symptom">Dagelijkse symptomen toevoegen of aanpassen</string>
     <string name="period_tracker_symptoms_hint">Symptomen of notitie voor deze dag</string>
     <string name="period_tracker_symptoms_title">Dagelijkse symptomen</string>
+    <string name="period_tracker_add_period">Periode toevoegen</string>
+    <string name="period_tracker_saved_periods">Opgeslagen periodes</string>
+    <string name="period_tracker_edit_period">Periode aanpassen</string>
+    <string name="period_tracker_start_date_format">Start: %1$s</string>
+    <string name="period_tracker_end_date_format">Einde: %1$s</string>
+    <string name="period_tracker_no_end_date">Geen einddatum</string>
+    <string name="period_tracker_clear_end_date">Einddatum wissen</string>
+    <string name="period_tracker_period_range">%1$s – %2$s</string>
+    <string name="period_tracker_no_saved_periods">Er zijn nog geen periodes opgeslagen.</string>
+    <string name="period_tracker_delete_period">Periode verwijderen</string>
+    <string name="period_tracker_delete_confirm">Deze periode verwijderen?</string>
+    <string name="period_tracker_invalid_range">De einddatum moet op of na de startdatum liggen.</string>
+    <string name="period_tracker_duplicate_start">Er bestaat al een periode met deze startdatum.</string>
+    <string name="period_tracker_day_actions_title">%1$s</string>
+    <string name="period_tracker_mark_day">Markeer als menstruatiedag</string>
+    <string name="period_tracker_unmark_day">Menstruatiemarkering van deze dag verwijderen</string>
+    <string name="period_tracker_edit_symptoms">Symptomen bekijken of aanpassen</string>
+    <string name="period_tracker_day_is_period">Dit was een menstruatiedag</string>
 </resources>

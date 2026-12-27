@@ -947,4 +947,22 @@
     <string name="period_tracker_add_symptom">Add or edit daily symptoms</string>
     <string name="period_tracker_symptoms_hint">Symptoms or notes for this day</string>
     <string name="period_tracker_symptoms_title">Daily symptoms</string>
+    <string name="period_tracker_add_period">Add period</string>
+    <string name="period_tracker_saved_periods">Saved periods</string>
+    <string name="period_tracker_edit_period">Edit period</string>
+    <string name="period_tracker_start_date_format">Start: %1$s</string>
+    <string name="period_tracker_end_date_format">End: %1$s</string>
+    <string name="period_tracker_no_end_date">No end date</string>
+    <string name="period_tracker_clear_end_date">Clear end date</string>
+    <string name="period_tracker_period_range">%1$s – %2$s</string>
+    <string name="period_tracker_no_saved_periods">No periods have been recorded yet.</string>
+    <string name="period_tracker_delete_period">Delete period</string>
+    <string name="period_tracker_delete_confirm">Delete this period?</string>
+    <string name="period_tracker_invalid_range">The end date must be on or after the start date.</string>
+    <string name="period_tracker_duplicate_start">A period already has that start date.</string>
+    <string name="period_tracker_day_actions_title">%1$s</string>
+    <string name="period_tracker_mark_day">Mark as a period day</string>
+    <string name="period_tracker_unmark_day">Remove the period mark from this day</string>
+    <string name="period_tracker_edit_symptoms">View or edit symptoms</string>
+    <string name="period_tracker_day_is_period">This was a period day</string>
 </resources>

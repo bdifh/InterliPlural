@@ -58,6 +58,18 @@ class PeriodYearCalendarView(context: Context) : View(context) {
             }
         }
 
+        data.periodDayOverrides.forEach { (dayKey, isPeriodDay) ->
+            val day = dayKey.toLongOrNull() ?: return@forEach
+
+            if (day in yearStart..yearEnd) {
+                if (isPeriodDay) {
+                    recordedPeriodDays.add(day)
+                } else {
+                    recordedPeriodDays.remove(day)
+                }
+            }
+        }
+
         periodDays = recordedPeriodDays
         this.predictedDays = predictedDays
         this.likelyPredictedDay = likelyPredictedDay

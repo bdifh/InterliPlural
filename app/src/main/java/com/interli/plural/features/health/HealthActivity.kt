@@ -2868,7 +2868,6 @@ class HealthActivity : BaseActivity() {
     private fun renderPeriodTrackerCard() {
         val data = HealthHelper.loadPeriodTrackerData(this)
         val today = java.time.LocalDate.now().toEpochDay()
-        val latest = data.cycles.maxByOrNull { it.startDay }
         val forecast = calculatePeriodForecast(data.cycles)
 
         val card = createCard()
@@ -2888,59 +2887,40 @@ class HealthActivity : BaseActivity() {
             orientation = LinearLayout.HORIZONTAL
         }
 
-        val startButton = MaterialButton(this).apply {
-            text = getString(R.string.period_tracker_log_start)
-            styleMaterialButton(this, primary = true)
-
+        val addPeriodButton = createStyledButton(
+            getString(R.string.period_tracker_add_period),
+            primary = true
+        ).apply {
             setOnClickListener {
-                showPeriodDatePicker(today) { selectedDay ->
-                    val updated = HealthHelper.loadPeriodTrackerData(this@HealthActivity)
-
-                    if (updated.cycles.none { it.startDay == selectedDay }) {
-                        updated.cycles.add(PeriodCycle(startDay = selectedDay))
-                        updated.cycles.sortBy { it.startDay }
-                        HealthHelper.savePeriodTrackerData(this@HealthActivity, updated)
-                        renderHealthPage()
-                    }
-                }
+                showPeriodEditor()
             }
         }
 
-        val endButton = MaterialButton(this).apply {
-            text = getString(R.string.period_tracker_log_end)
-            styleMaterialButton(this, primary = true)
-            isEnabled = latest != null && latest.endDay == null
-
+        val historyButton = createStyledButton(
+            getString(R.string.period_tracker_saved_periods),
+            primary = false
+        ).apply {
             setOnClickListener {
-                showPeriodDatePicker(today) { selectedDay ->
-                    val updated = HealthHelper.loadPeriodTrackerData(this@HealthActivity)
-
-                    updated.cycles.maxByOrNull { it.startDay }?.let { cycle ->
-                        if (selectedDay >= cycle.startDay) {
-                            cycle.endDay = selectedDay
-                            HealthHelper.savePeriodTrackerData(this@HealthActivity, updated)
-                            renderHealthPage()
-                        }
-                    }
-                }
+                showPeriodHistoryDialog()
             }
         }
 
         val buttonGap = dpToPx(8)
 
         actions.addView(
-            startButton,
+            addPeriodButton,
             LinearLayout.LayoutParams(0, -2, 1f).apply {
                 setMargins(0, 0, buttonGap / 2, 0)
             }
         )
 
         actions.addView(
-            endButton,
+            historyButton,
             LinearLayout.LayoutParams(0, -2, 1f).apply {
                 setMargins(buttonGap / 2, 0, 0, 0)
             }
         )
+
         content.addView(actions)
 
         content.addView(TextView(this).apply {
@@ -2962,7 +2942,7 @@ class HealthActivity : BaseActivity() {
             setYear(displayedYear)
             setData(data, predictedDays, likelyPredictedDay)
             onDayClicked = { selectedDay ->
-                showPeriodSymptomDialog(selectedDay)
+                showPeriodDayDialog(selectedDay)
             }
         }
 
@@ -3021,18 +3001,6 @@ class HealthActivity : BaseActivity() {
             )
         )
 
-        val symptomButton = MaterialButton(this).apply {
-            text = getString(R.string.period_tracker_add_symptom)
-            styleMaterialButton(this, primary = true)
-
-            setOnClickListener {
-                showPeriodDatePicker(today) { selectedDay ->
-                    showPeriodSymptomDialog(selectedDay)
-                }
-            }
-        }
-
-        content.addView(symptomButton)
         card.addView(content)
         container.addView(card)
     }
@@ -3126,9 +3094,313 @@ class HealthActivity : BaseActivity() {
         ).show()
     }
 
-    private fun showPeriodSymptomDialog(day: Long) {
-        val data = HealthHelper.loadPeriodTrackerData(this)
+    private fun formatPeriodDay(day: Long): String {
+        val formatter =
+            java.time.format.DateTimeFormatter
+                .ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                .withLocale(Locale.getDefault())
+
+        return java.time.LocalDate.ofEpochDay(day).format(formatter)
+    }
+
+    private fun showPeriodEditor(existingCycle: PeriodCycle? = null) {
+        val originalData = HealthHelper.loadPeriodTrackerData(this)
+
+        var selectedStartDay =
+            existingCycle?.startDay ?: java.time.LocalDate.now().toEpochDay()
+
+        var selectedEndDay = existingCycle?.endDay
+        val symptomInputs = linkedMapOf<Long, EditText>()
+
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(20), dpToPx(8), dpToPx(20), dpToPx(8))
+        }
+
+        val startButton = createStyledButton("", primary = false)
+        val endButton = createStyledButton("", primary = false)
+        val clearEndButton = createStyledButton(
+            getString(R.string.period_tracker_clear_end_date),
+            primary = false
+        )
+
+        val symptomsTitle = TextView(this).apply {
+            text = getString(R.string.period_tracker_symptoms_title)
+            textSize = 16f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(ColorHelper.getTextColor(this@HealthActivity))
+            setPadding(0, dpToPx(12), 0, dpToPx(4))
+        }
+
+        val symptomsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        val deletePeriodButton = createStyledButton(
+            getString(R.string.period_tracker_delete_period),
+            primary = false
+        ).apply {
+            visibility = if (existingCycle == null) View.GONE else View.VISIBLE
+        }
+
+        fun formatButtonLabels() {
+            startButton.text = getString(
+                R.string.period_tracker_start_date_format,
+                formatPeriodDay(selectedStartDay)
+            )
+
+            endButton.text = selectedEndDay?.let {
+                getString(
+                    R.string.period_tracker_end_date_format,
+                    formatPeriodDay(it)
+                )
+            } ?: getString(R.string.period_tracker_no_end_date)
+        }
+
+        fun savedSymptomsFor(day: Long): String {
+            val key = day.toString()
+
+            return existingCycle?.symptomsByDay?.get(key)
+                ?: originalData.symptomsByDay[key]
+                ?: originalData.cycles
+                    .firstNotNullOfOrNull { it.symptomsByDay[key] }
+                ?: ""
+        }
+
+        fun rebuildDailySymptomFields() {
+            val currentText = symptomInputs.mapValues { (_, input) ->
+                input.text.toString()
+            }
+
+            symptomInputs.clear()
+            symptomsContainer.removeAllViews()
+
+            val lastDay = selectedEndDay ?: selectedStartDay
+            if (lastDay < selectedStartDay) return
+
+            var day = selectedStartDay
+
+            while (day <= lastDay) {
+                val dayRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(0, dpToPx(4), 0, dpToPx(4))
+                }
+
+                val dateLabel = TextView(this).apply {
+                    text = formatPeriodDay(day)
+                    setTextColor(ColorHelper.getTextColor(this@HealthActivity))
+                    textSize = 14f
+                }
+
+                val symptomInput = EditText(this).apply {
+                    hint = getString(R.string.period_tracker_symptoms_hint)
+                    minLines = 1
+                    setText(currentText[day] ?: savedSymptomsFor(day))
+                    backgroundTintList = ColorStateList.valueOf(
+                        ColorHelper.getTextColor(this@HealthActivity)
+                    )
+                    com.interli.plural.core.FontHelper.applyTo(this)
+                }
+
+                symptomInputs[day] = symptomInput
+                dayRow.addView(dateLabel)
+                dayRow.addView(symptomInput)
+                symptomsContainer.addView(dayRow)
+                com.interli.plural.core.FontHelper.applyTo(dayRow)
+
+                day++
+            }
+        }
+
+        formatButtonLabels()
+
+        startButton.setOnClickListener {
+            showPeriodDatePicker(selectedStartDay) { pickedDay ->
+                selectedStartDay = pickedDay
+                formatButtonLabels()
+                rebuildDailySymptomFields()
+            }
+        }
+
+        endButton.setOnClickListener {
+            showPeriodDatePicker(selectedEndDay ?: selectedStartDay) { pickedDay ->
+                selectedEndDay = pickedDay
+                formatButtonLabels()
+                rebuildDailySymptomFields()
+            }
+        }
+
+        clearEndButton.setOnClickListener {
+            selectedEndDay = null
+            formatButtonLabels()
+            rebuildDailySymptomFields()
+        }
+
+        layout.addView(startButton)
+        layout.addView(endButton)
+        layout.addView(clearEndButton)
+        layout.addView(symptomsTitle)
+        layout.addView(symptomsContainer)
+        layout.addView(deletePeriodButton)
+
+        rebuildDailySymptomFields()
+        val scrollView = ScrollView(this).apply {
+            isFillViewport = true
+            addView(
+                layout,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(
+                if (existingCycle == null) {
+                    R.string.period_tracker_add_period
+                } else {
+                    R.string.period_tracker_edit_period
+                }
+            )
+            .setView(scrollView)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save, null)
+            .create()
+
+        dialog.show()
+        stylePeriodDialog(dialog)
+
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+            .setOnClickListener {
+                if (selectedEndDay != null && selectedEndDay!! < selectedStartDay) {
+                    Toast.makeText(
+                        this,
+                        R.string.period_tracker_invalid_range,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
+
+                val updated = HealthHelper.loadPeriodTrackerData(this)
+
+                val duplicateStart = updated.cycles.any { cycle ->
+                    cycle.startDay == selectedStartDay &&
+                            cycle.id != existingCycle?.id
+                }
+
+                if (duplicateStart) {
+                    Toast.makeText(
+                        this,
+                        R.string.period_tracker_duplicate_start,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
+
+                val cycle = existingCycle?.let { oldCycle ->
+                    updated.cycles.firstOrNull { it.id == oldCycle.id }
+                } ?: PeriodCycle(startDay = selectedStartDay).also {
+                    updated.cycles.add(it)
+                }
+
+                cycle.startDay = selectedStartDay
+                cycle.endDay = selectedEndDay
+                cycle.symptomsByDay.clear()
+
+                symptomInputs.forEach { (day, input) ->
+                    val key = day.toString()
+                    val symptoms = input.text.toString().trim()
+
+                    if (symptoms.isBlank()) {
+                        updated.symptomsByDay.remove(key)
+                    } else {
+                        cycle.symptomsByDay[key] = symptoms
+                        updated.symptomsByDay.remove(key)
+                    }
+                }
+
+                updated.cycles.sortBy { it.startDay }
+                HealthHelper.savePeriodTrackerData(this, updated)
+                dialog.dismiss()
+                renderHealthPage()
+            }
+
+        if (existingCycle != null) {
+            deletePeriodButton.setOnClickListener {
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.period_tracker_delete_period)
+                    .setMessage(R.string.period_tracker_delete_confirm)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.delete) { _, _ ->
+                        val updated = HealthHelper.loadPeriodTrackerData(this)
+                        updated.cycles.removeAll { it.id == existingCycle.id }
+                        HealthHelper.savePeriodTrackerData(this, updated)
+                        dialog.dismiss()
+                        renderHealthPage()
+                    }
+                    .show()
+                    .also { stylePeriodDialog(it) }
+            }
+        }
+    }
+
+    private fun stylePeriodDialog(
+        dialog: androidx.appcompat.app.AlertDialog
+    ) {
+        ColorHelper.styleAlertDialog(dialog, this)
+        dialog.window?.decorView?.let {
+            com.interli.plural.core.FontHelper.applyTo(it)
+        }
+    }
+
+    private fun showPeriodHistoryDialog() {
+        val cycles = HealthHelper.loadPeriodTrackerData(this)
+            .cycles
+            .sortedByDescending { it.startDay }
+
+        if (cycles.isEmpty()) {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.period_tracker_saved_periods)
+                .setMessage(R.string.period_tracker_no_saved_periods)
+                .setPositiveButton(R.string.close, null)
+                .show()
+                .also { stylePeriodDialog(it) }
+            return
+        }
+
+        val labels = cycles.map { cycle ->
+            val endDate = cycle.endDay?.let { formatPeriodDay(it) }
+                ?: getString(R.string.period_tracker_no_end_date)
+
+            getString(
+                R.string.period_tracker_period_range,
+                formatPeriodDay(cycle.startDay),
+                endDate
+            )
+        }
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(R.string.period_tracker_saved_periods)
+            .setItems(labels.toTypedArray()) { _, index ->
+                showPeriodEditor(cycles[index])
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+            .also { stylePeriodDialog(it) }
+    }
+
+    private fun showPeriodDayDialog(day: Long) {
         val dayKey = day.toString()
+        val data = HealthHelper.loadPeriodTrackerData(this)
+
+        val belongsToCycle = data.cycles.any { cycle ->
+            day >= cycle.startDay &&
+                    day <= (cycle.endDay ?: cycle.startDay)
+        }
+
+        val isPeriodDay =
+            data.periodDayOverrides[dayKey] ?: belongsToCycle
 
         val existingSymptoms =
             data.symptomsByDay[dayKey]
@@ -3136,25 +3408,58 @@ class HealthActivity : BaseActivity() {
                     .firstNotNullOfOrNull { it.symptomsByDay[dayKey] }
                 ?: ""
 
-        val input = EditText(this).apply {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(20), dpToPx(8), dpToPx(20), 0)
+        }
+
+        val periodCheckBox = CheckBox(this).apply {
+            text = getString(R.string.period_tracker_day_is_period)
+            isChecked = isPeriodDay
+            setTextColor(ColorHelper.getTextColor(this@HealthActivity))
+            buttonTintList = ColorStateList.valueOf(
+                ColorHelper.getBtnColor(this@HealthActivity)
+            )
+        }
+
+        val symptomsInput = EditText(this).apply {
             hint = getString(R.string.period_tracker_symptoms_hint)
             minLines = 3
             setText(existingSymptoms)
+            backgroundTintList = ColorStateList.valueOf(
+                ColorHelper.getTextColor(this@HealthActivity)
+            )
+            com.interli.plural.core.FontHelper.applyTo(this)
         }
 
+        layout.addView(periodCheckBox)
+        layout.addView(symptomsInput)
+
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle(getString(R.string.period_tracker_symptoms_title))
-            .setView(input)
+            .setTitle(
+                getString(
+                    R.string.period_tracker_day_actions_title,
+                    formatPeriodDay(day)
+                )
+            )
+            .setView(layout)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.save) { _, _ ->
                 val updated = HealthHelper.loadPeriodTrackerData(this)
-                val symptoms = input.text.toString().trim()
 
+                if (periodCheckBox.isChecked == belongsToCycle) {
+                    updated.periodDayOverrides.remove(dayKey)
+                } else {
+                    updated.periodDayOverrides[dayKey] = periodCheckBox.isChecked
+                }
+
+                val symptoms = symptomsInput.text.toString().trim()
                 if (symptoms.isBlank()) {
                     updated.symptomsByDay.remove(dayKey)
                     updated.cycles.forEach { it.symptomsByDay.remove(dayKey) }
                 } else {
                     updated.symptomsByDay[dayKey] = symptoms
+                    updated.cycles.forEach { it.symptomsByDay.remove(dayKey) }
                 }
 
                 HealthHelper.savePeriodTrackerData(this, updated)

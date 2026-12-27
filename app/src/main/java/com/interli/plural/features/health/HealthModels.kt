@@ -125,5 +125,6 @@ data class PeriodCycle(
 
 data class PeriodTrackerData(
     var cycles: MutableList<PeriodCycle> = mutableListOf(),
-    var symptomsByDay: MutableMap<String, String> = mutableMapOf()
+    var symptomsByDay: MutableMap<String, String> = mutableMapOf(),
+    var periodDayOverrides: MutableMap<String, Boolean> = mutableMapOf()
 )
