@@ -94,7 +94,7 @@ class PeriodYearCalendarView(context: Context) : View(context) {
 
         val density = resources.displayMetrics.density
         val columnWidth = width / 12f
-        val rowHeight = 18f * density
+        val rowHeight = 24f * density
         val headerHeight = 40f * density
 
         val month = (event.x / columnWidth).toInt().coerceIn(0, 11)
@@ -117,7 +117,7 @@ class PeriodYearCalendarView(context: Context) : View(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val density = resources.displayMetrics.density
-        val height = (31 * 18f * density + 60f * density).toInt()
+        val height = (31 * 24f * density + 60f * density).toInt()
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), height)
     }
 
@@ -126,21 +126,25 @@ class PeriodYearCalendarView(context: Context) : View(context) {
 
         val density = resources.displayMetrics.density
         val columnWidth = width / 12f
-        val rowHeight = 18f * density
+        val rowHeight = 24f * density
         val headerHeight = 40f * density
-        val radius = 6f * density
+        val cellSize = minOf(columnWidth - 2f * density, rowHeight - 2f * density)
+        val cornerRadius = 5f * density
 
         val textColor = ColorHelper.getTextColor(context)
         val buttonColor = ColorHelper.getBtnColor(context)
         val buttonTextColor = ColorHelper.getBtnTextColor(context)
 
-        textPaint.color = textColor
-        textPaint.typeface = FontHelper.typeface(context)
-        textPaint.textSize =
-            14f * resources.displayMetrics.scaledDensity *
+        val preferredTextSize =
+            12f * resources.displayMetrics.scaledDensity *
                     FontHelper.currentFontSizeMultiplier(context)
 
+        textPaint.typeface = FontHelper.typeface(context)
+        textPaint.textAlign = Paint.Align.CENTER
+        textPaint.textSize = minOf(preferredTextSize, cellSize * 0.68f)
+
         monthLetters.forEachIndexed { index, month ->
+            textPaint.color = textColor
             canvas.drawText(
                 month,
                 index * columnWidth + columnWidth / 2,
@@ -157,12 +161,23 @@ class PeriodYearCalendarView(context: Context) : View(context) {
                 val x = (month - 1) * columnWidth + columnWidth / 2
                 val y = headerHeight + (day - 1) * rowHeight + rowHeight / 2
 
+                val left = x - cellSize / 2
+                val top = y - cellSize / 2
+                val right = x + cellSize / 2
+                val bottom = y + cellSize / 2
+
+                var numberColor = textColor
+
                 when {
                     date in periodDays -> {
                         paint.color = buttonColor
                         paint.alpha = 255
                         paint.style = Paint.Style.FILL
-                        canvas.drawCircle(x, y, radius, paint)
+                        canvas.drawRoundRect(
+                            left, top, right, bottom,
+                            cornerRadius, cornerRadius, paint
+                        )
+                        numberColor = buttonTextColor
                     }
 
                     date in predictedDays -> {
@@ -182,33 +197,40 @@ class PeriodYearCalendarView(context: Context) : View(context) {
                                 (distanceFromMostLikely.toFloat() / maximumDistance.toFloat())
                                     .coerceIn(0f, 1f)
 
-                        val dotAlpha = (45 + likelihood * 210).toInt()
-
                         paint.color = buttonColor
-                        paint.alpha = dotAlpha
-                        paint.style = Paint.Style.STROKE
-                        paint.strokeWidth = 2f * density
-                        canvas.drawCircle(x, y, radius, paint)
+                        paint.alpha = (45 + likelihood * 210).toInt()
                         paint.style = Paint.Style.FILL
+                        canvas.drawRoundRect(
+                            left, top, right, bottom,
+                            cornerRadius, cornerRadius, paint
+                        )
 
-                        if (date == mostLikelyDay) {
-                            paint.alpha = 255
-                            canvas.drawCircle(x, y, 2.5f * density, paint)
-                        }
-
-                        paint.alpha = 255
+                        numberColor =
+                            if (likelihood > 0.5f) buttonTextColor else textColor
                     }
 
                     else -> {
                         paint.color = textColor
-                        paint.alpha = 30
+                        paint.alpha = 70
                         paint.style = Paint.Style.STROKE
                         paint.strokeWidth = density
-                        canvas.drawCircle(x, y, radius * 0.8f, paint)
+                        canvas.drawRoundRect(
+                            left, top, right, bottom,
+                            cornerRadius, cornerRadius, paint
+                        )
                         paint.style = Paint.Style.FILL
-                        paint.alpha = 255
                     }
                 }
+
+                textPaint.color = numberColor
+                textPaint.alpha = 128
+                canvas.drawText(
+                    day.toString(),
+                    x,
+                    y - (textPaint.ascent() + textPaint.descent()) / 2f,
+                    textPaint
+                )
+                textPaint.alpha = 255
 
                 if (date in symptomDays) {
                     paint.color =
@@ -216,9 +238,9 @@ class PeriodYearCalendarView(context: Context) : View(context) {
                     paint.alpha = 255
                     paint.style = Paint.Style.FILL
                     canvas.drawCircle(
-                        x + radius * 0.65f,
-                        y + radius * 0.65f,
-                        1.8f * density,
+                        right - 3f * density,
+                        bottom - 3f * density,
+                        1.5f * density,
                         paint
                     )
                 }
