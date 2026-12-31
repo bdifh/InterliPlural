@@ -836,4 +836,12 @@
     <string name="period_tracker_day_is_period">Dit was een menstruatiedag</string>
     <string name="theme_default_dark">Donker (standaard)</string>
     <string name="theme_default_light">Licht</string>
+    <string name="choose_auto_backup_folder">Back-upmap kiezen</string>
+    <string name="auto_backup_default_location">Privémap van de app</string>
+    <string name="auto_backup_selected_location">Gekozen map</string>
+    <string name="auto_backup_folder_saved">Back-upmap opgeslagen</string>
+    <string name="auto_backup_folder_error">Toegang tot de map opslaan is mislukt: %1$s</string>
+    <string name="restore_auto_backup_title">Back-up herstellen?</string>
+    <string name="restore_auto_backup_message">De huidige appgegevens worden vervangen door deze back-up.</string>
+    <string name="restore">Herstellen</string>
 </resources>

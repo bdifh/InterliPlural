@@ -967,4 +967,12 @@
     <string name="period_tracker_day_is_period">This was a period day</string>
     <string name="theme_default_dark">Default Dark</string>
     <string name="theme_default_light">Default Light</string>
+    <string name="choose_auto_backup_folder">Choose backup folder</string>
+    <string name="auto_backup_default_location">Private app backup folder</string>
+    <string name="auto_backup_selected_location">Selected folder</string>
+    <string name="auto_backup_folder_saved">Backup folder saved</string>
+    <string name="auto_backup_folder_error">Could not save folder access: %1$s</string>
+    <string name="restore_auto_backup_title">Restore backup?</string>
+    <string name="restore_auto_backup_message">Current app data will be replaced by this backup.</string>
+    <string name="restore">Restore</string>
 </resources>

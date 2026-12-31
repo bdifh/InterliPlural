@@ -186,25 +186,143 @@ object BackupHelper {
     }
 
     fun saveAutoBackup(context: Context): Boolean {
-        try {
-            val folder = File(context.getExternalFilesDir(null), "backups")
-            if (!folder.exists()) folder.mkdirs()
-            val todayPrefix = "auto_backup_${SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())}"
-            val existingToday = folder.listFiles { f -> f.name.startsWith(todayPrefix) }
-            if (existingToday != null && existingToday.isNotEmpty()) {
+        val prefs = context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
+        val treeUriText = prefs.getString("auto_backup_tree_uri", null)
+
+        if (treeUriText.isNullOrBlank()) {
+            return saveAutoBackupLocally(context)
+        }
+
+        return try {
+            val treeUri = Uri.parse(treeUriText)
+            val resolver = context.contentResolver
+            val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
+
+            if (listAutoBackupDocuments(context).any { it.name.startsWith("auto_backup_$today") }) {
                 return true
             }
-            val fileName = "${todayPrefix}_${SimpleDateFormat("HHmm", Locale.getDefault()).format(Date())}.zip"
-            val file = File(folder, fileName)
-            FileOutputStream(file).use { createBackupZip(context, it) }
-            val files = folder.listFiles { f -> f.name.startsWith("auto_backup_") }?.sortedBy { it.lastModified() }
+
+            val fileName =
+                "auto_backup_${today}_${SimpleDateFormat("HHmm", Locale.getDefault()).format(Date())}.zip"
+
+            val fileUri = android.provider.DocumentsContract.createDocument(
+                resolver,
+                treeUri,
+                "application/zip",
+                fileName
+            ) ?: return false
+
+            val output = resolver.openOutputStream(fileUri) ?: return false
+            output.use { createBackupZip(context, it) }
+
+            val oldBackups = listAutoBackupDocuments(context)
+                .filter { it.name.startsWith("auto_backup_") }
+                .sortedBy { it.lastModified }
+
+            oldBackups.take((oldBackups.size - 10).coerceAtLeast(0)).forEach {
+                runCatching {
+                    android.provider.DocumentsContract.deleteDocument(resolver, it.uri)
+                }
+            }
+
+            true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    data class AutoBackupDocument(
+        val name: String,
+        val uri: Uri,
+        val lastModified: Long
+    )
+
+    private fun saveAutoBackupLocally(context: Context): Boolean {
+        return try {
+            val folder = File(context.getExternalFilesDir(null), "backups")
+            if (!folder.exists()) folder.mkdirs()
+
+            val today = SimpleDateFormat("yyyyMMdd", Locale.getDefault()).format(Date())
+            if (folder.listFiles { file -> file.name.startsWith("auto_backup_$today") }
+                    ?.isNotEmpty() == true
+            ) {
+                return true
+            }
+
+            val fileName =
+                "auto_backup_${today}_${SimpleDateFormat("HHmm", Locale.getDefault()).format(Date())}.zip"
+            FileOutputStream(File(folder, fileName)).use {
+                createBackupZip(context, it)
+            }
+
+            val files = folder.listFiles { file -> file.name.startsWith("auto_backup_") }
+                ?.sortedBy { it.lastModified() }
+
             if (files != null && files.size > 10) {
                 files.take(files.size - 10).forEach { it.delete() }
             }
-            return true
+            true
         } catch (e: Exception) {
-            return false
+            e.printStackTrace()
+            false
         }
+    }
+
+    fun listAutoBackupDocuments(context: Context): List<AutoBackupDocument> {
+        val prefs = context.getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
+        val treeUriText = prefs.getString("auto_backup_tree_uri", null) ?: return emptyList()
+        val treeUri = Uri.parse(treeUriText)
+        val childrenUri = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(
+            treeUri,
+            android.provider.DocumentsContract.getTreeDocumentId(treeUri)
+        )
+
+        val result = mutableListOf<AutoBackupDocument>()
+        context.contentResolver.query(
+            childrenUri,
+            arrayOf(
+                android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE
+            ),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            val idColumn = cursor.getColumnIndexOrThrow(
+                android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID
+            )
+            val nameColumn = cursor.getColumnIndexOrThrow(
+                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME
+            )
+            val modifiedColumn = cursor.getColumnIndexOrThrow(
+                android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED
+            )
+            val mimeColumn = cursor.getColumnIndexOrThrow(
+                android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE
+            )
+
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(nameColumn) ?: continue
+                if (!name.startsWith("auto_backup_")) continue
+
+                val documentId = cursor.getString(idColumn)
+                val documentUri =
+                    android.provider.DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId)
+
+                result.add(
+                    AutoBackupDocument(
+                        name = name,
+                        uri = documentUri,
+                        lastModified = cursor.getLong(modifiedColumn)
+                    )
+                )
+            }
+        }
+
+        return result.sortedByDescending { it.lastModified }
     }
 
     fun getAutoBackups(context: Context): List<File> {

@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.content.Intent
 import android.view.ViewGroup
 import android.widget.*
 import androidx.activity.result.ActivityResultLauncher
@@ -30,6 +31,9 @@ import com.interli.plural.core.LocaleHelper
 import com.interli.plural.core.NotificationReceiver
 import com.interli.plural.core.PdfExportHelper
 import com.interli.plural.core.ThemesActivity
+import com.interli.plural.CustomField
+import com.interli.plural.SysmediaPoll
+import com.interli.plural.SysmediaPost
 import com.interli.plural.DiaryNote
 import com.interli.plural.features.member.MemberHelper
 import com.interli.plural.features.mood.MoodActivity
@@ -76,6 +80,35 @@ class SettingsActivity : BaseActivity() {
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             uri?.let { autoDetectAndImport(it) }
         }
+
+    private val autoBackupFolderLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) {
+                val takeFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+
+                try {
+                    contentResolver.takePersistableUriPermission(uri, takeFlags)
+                    getSharedPreferences("settings_prefs", MODE_PRIVATE)
+                        .edit()
+                        .putString("auto_backup_tree_uri", uri.toString())
+                        .apply()
+
+                    Toast.makeText(
+                        this,
+                        R.string.auto_backup_folder_saved,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } catch (e: Exception) {
+                    Toast.makeText(
+                        this,
+                        getString(R.string.auto_backup_folder_error, e.message ?: ""),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+
     private var initialBg = ""
     private var initialBtn = ""
     private var initialBtnText = ""
@@ -1438,36 +1471,265 @@ private var pendingPdfSelections: BooleanArray? = null
     private fun importFromSpJson(uri: Uri) {
         Thread {
             try {
-                val json = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: return@Thread
-                val root = Gson().fromJson<Map<String, Any>>(json, object : TypeToken<Map<String, Any>>() {}.type)
+                val json = contentResolver.openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    ?: throw IllegalStateException("Could not read the selected file")
 
-                val membersList = root["members"] as? List<Map<String, Any>>
-                if (membersList != null) {
-                    val people = loadPeopleList()
-                    var mCount = 0
-                    membersList.forEach { spm ->
-                        val id = spm["_id"] as? String ?: spm["id"] as? String ?: ""
-                        val content = spm["content"] as? Map<*, *>
-                        val name = content?.get("name") as? String ?: spm["name"] as? String ?: "SP Member"
-                        if (id.isNotEmpty() && people.none { it.manualId == id }) {
-                            people.add(Person(name = name, manualId = id))
-                            mCount++
+                val root = Gson().fromJson(
+                    json,
+                    object : TypeToken<Map<String, Any>>() {}.type
+                ) as Map<String, Any>
+
+                runOnUiThread {
+                    try {
+                        val prefs = getSharedPreferences("my_app", MODE_PRIVATE)
+                        val settingsPrefs = getSharedPreferences("settings_prefs", MODE_PRIVATE)
+                        val gson = Gson()
+                        val people = loadPeopleList()
+
+                        fun map(value: Any?): Map<String, Any?> =
+                            value as? Map<String, Any?> ?: emptyMap()
+
+                        fun list(value: Any?): List<Map<String, Any?>> =
+                            (value as? List<*>)?.mapNotNull { it as? Map<String, Any?> }
+                                ?: emptyList()
+
+                        fun string(value: Any?): String? =
+                            value as? String
+
+                        fun long(value: Any?): Long? =
+                            (value as? Number)?.toLong()
+
+                        fun color(value: Any?, fallback: Int): Int =
+                            try {
+                                val raw = value as? String
+                                if (raw.isNullOrBlank()) fallback
+                                else android.graphics.Color.parseColor(
+                                    if (raw.startsWith("#")) raw else "#$raw"
+                                )
+                            } catch (_: Exception) {
+                                fallback
+                            }
+
+                        val personBySourceId = mutableMapOf<String, Person>()
+                        val spMembers = list(root["members"])
+
+                        spMembers.forEach { source ->
+                            val sourceId = string(source["_id"]) ?: string(source["id"]) ?: return@forEach
+                            val existing = people.firstOrNull { it.manualId == sourceId }
+                            val name = string(source["name"]) ?: "SP Member"
+                            val person = existing ?: Person(name = name, manualId = sourceId).also {
+                                people.add(it)
+                            }
+
+                            person.name = name
+                            person.manualId = sourceId
+                            person.profileInfo = string(source["desc"]).orEmpty()
+                            person.profileColor = color(source["color"], person.profileColor)
+
+                            val pronouns = string(source["pronouns"]).orEmpty()
+                            if (pronouns.isNotBlank()) {
+                                person.profileInfo =
+                                    if (person.profileInfo.isBlank()) pronouns
+                                    else "$pronouns\n${person.profileInfo}"
+                            }
+
+                            person.isArchived = source["archived"] as? Boolean ?: person.isArchived
+                            personBySourceId[sourceId] = person
                         }
-                    }
-                    MemberHelper.savePeople(this, people)
 
-                    val historyList = root["frontHistory"] as? List<Map<String, Any>>
-                    if (historyList != null) {
-                        processFrontHistory(historyList, people)
-                    }
+                        val existingFields: MutableList<CustomField> =
+                            gson.fromJson(
+                                settingsPrefs.getString("custom_fields", "[]"),
+                                object : TypeToken<MutableList<CustomField>>() {}.type
+                            ) ?: mutableListOf()
 
-                    runOnUiThread {
-                        Toast.makeText(this, "Import voltooid: $mCount leden en geschiedenis verwerkt!", Toast.LENGTH_LONG).show()
+                        val sourceFieldById = mutableMapOf<String, CustomField>()
+                        list(root["customFields"]).forEach { source ->
+                            val sourceId = string(source["_id"]) ?: return@forEach
+                            val sourceName = string(source["name"]) ?: return@forEach
+
+                            val field = existingFields.firstOrNull {
+                                it.id == sourceId || it.name.equals(sourceName, ignoreCase = true)
+                            } ?: CustomField(
+                                id = sourceId,
+                                name = sourceName,
+                                template = ""
+                            ).also { existingFields.add(it) }
+
+                            sourceFieldById[sourceId] = field
+                        }
+
+                        spMembers.forEach { source ->
+                            val sourceId = string(source["_id"]) ?: string(source["id"]) ?: return@forEach
+                            val person = personBySourceId[sourceId] ?: return@forEach
+                            val info = map(source["info"])
+
+                            info.forEach { (fieldId, rawValue) ->
+                                val value = rawValue?.toString()?.trim().orEmpty()
+                                if (value.isNotEmpty()) {
+                                    val field = sourceFieldById[fieldId]
+                                    val targetKey = field?.getUniqueId() ?: fieldId
+                                    person.safeCustomFields[targetKey] = value
+                                }
+                            }
+                        }
+
+                        val groups: MutableList<Group> =
+                            gson.fromJson(
+                                prefs.getString("groups_list", "[]"),
+                                object : TypeToken<MutableList<Group>>() {}.type
+                            ) ?: mutableListOf()
+
+                        list(root["groups"]).forEach { source ->
+                            val sourceGroupId = string(source["_id"]) ?: return@forEach
+                            val sourceName = string(source["name"]) ?: "SP Group"
+                            val group = groups.firstOrNull {
+                                it.name.equals(sourceName, ignoreCase = true)
+                            } ?: Group(name = sourceName).also { groups.add(it) }
+
+                            val memberIds = source["members"] as? List<*> ?: emptyList<Any>()
+                            memberIds.forEach { rawMemberId ->
+                                val sourceMemberId = rawMemberId as? String ?: return@forEach
+                                val person = personBySourceId[sourceMemberId] ?: return@forEach
+                                if (!person.safeGroupIds.contains(group.id)) {
+                                    person.safeGroupIds.add(group.id)
+                                }
+                            }
+                        }
+
+                        MemberHelper.savePeople(this, people)
+                        prefs.edit().putString("groups_list", gson.toJson(groups)).apply()
+                        settingsPrefs.edit()
+                            .putString("custom_fields", gson.toJson(existingFields))
+                            .apply()
+
+                        val existingSessions: MutableList<FrontSession> =
+                            gson.fromJson(
+                                prefs.getString("sessions_list", "[]"),
+                                object : TypeToken<MutableList<FrontSession>>() {}.type
+                            ) ?: mutableListOf()
+
+                        var importedSessions = 0
+                        list(root["frontHistory"]).forEach { source ->
+                            val sourceMemberId = string(source["member"]) ?: return@forEach
+                            val person = personBySourceId[sourceMemberId] ?: return@forEach
+                            val start = long(source["startTime"]) ?: return@forEach
+                            if (start <= 0L) return@forEach
+
+                            val end = long(source["endTime"])
+                                ?.takeIf { it > 0L }
+
+                            if (existingSessions.none {
+                                    it.startTime == start && it.personId == person.id
+                                }) {
+                                existingSessions.add(
+                                    FrontSession(
+                                        personName = person.name,
+                                        startTime = start,
+                                        endTime = end,
+                                        personId = person.id
+                                    )
+                                )
+                                importedSessions++
+                            }
+                        }
+
+                        people.forEach { it.isFront = false }
+
+                        val sharedFront = list(root["sharedFront"]).firstOrNull()
+                        val currentFronterNames =
+                            sharedFront?.get("fronters") as? List<*>
+                                ?: emptyList<Any>()
+
+                        currentFronterNames.forEach { rawName ->
+                            val name = rawName as? String ?: return@forEach
+                            people.firstOrNull {
+                                it.name.equals(name, ignoreCase = true)
+                            }?.isFront = true
+                        }
+
+                        existingSessions
+                            .filter { it.endTime == null }
+                            .forEach { session ->
+                                people.firstOrNull { it.id == session.personId }?.isFront = true
+                            }
+
+                        MemberHelper.savePeople(this, people)
+                        prefs.edit()
+                            .putString("sessions_list", gson.toJson(existingSessions))
+                            .apply()
+
+                        val posts: MutableList<SysmediaPost> =
+                            gson.fromJson(
+                                prefs.getString("sysmedia_posts", "[]"),
+                                object : TypeToken<MutableList<SysmediaPost>>() {}.type
+                            ) ?: mutableListOf()
+
+                        var importedPolls = 0
+                        list(root["polls"]).forEach { source ->
+                            val sourceId = string(source["_id"]) ?: return@forEach
+                            if (posts.any { it.content.startsWith("[SP poll $sourceId]") }) {
+                                return@forEach
+                            }
+
+                            val title = string(source["name"]) ?: "Simply Plural poll"
+                            val description = string(source["desc"]).orEmpty()
+                            val voteList = source["votes"] as? List<*> ?: emptyList<Any>()
+                            val yesCount = voteList.count {
+                                map(it)["vote"].toString().equals("yes", ignoreCase = true)
+                            }
+                            val noCount = voteList.count {
+                                map(it)["vote"].toString().equals("no", ignoreCase = true)
+                            }
+
+                            posts.add(
+                                SysmediaPost(
+                                    senderId = people.firstOrNull { it.isFront }?.id
+                                        ?: people.firstOrNull()?.id
+                                        ?: "import",
+                                    content = "[SP poll $sourceId] $title" +
+                                            if (description.isBlank()) "" else "\n\n$description",
+                                    timestamp = long(source["lastOperationTime"])
+                                        ?: System.currentTimeMillis(),
+                                    poll = SysmediaPoll(
+                                        options = mutableListOf("Yes", "No"),
+                                        votes = mutableMapOf(
+                                            "0" to yesCount,
+                                            "1" to noCount
+                                        )
+                                    )
+                                )
+                            )
+                            importedPolls++
+                        }
+
+                        prefs.edit().putString("sysmedia_posts", gson.toJson(posts)).apply()
+
+                        Toast.makeText(
+                            this,
+                            "Simply Plural import: ${people.size} members, " +
+                                    "$importedSessions front sessions, $importedPolls polls",
+                            Toast.LENGTH_LONG
+                        ).show()
                         recreate()
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            this,
+                            "Simply Plural import failed: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
                     }
                 }
             } catch (e: Exception) {
-                runOnUiThread { Toast.makeText(this, "Fout: ${e.message}", Toast.LENGTH_SHORT).show() }
+                runOnUiThread {
+                    Toast.makeText(
+                        this,
+                        "Simply Plural import failed: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }.start()
     }
@@ -2369,50 +2631,79 @@ private var pendingPdfSelections: BooleanArray? = null
             setPadding(0, 8.dpToPx(), 0, 4.dpToPx())
             setTextColor(ColorHelper.getTextColor(this@SettingsActivity))
         })
-        val rgFreq = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
+
+        val rgFreq = RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+        }
+
         val rbDaily = RadioButton(this).apply {
             text = getString(R.string.frequency_daily)
             id = View.generateViewId()
             setTextColor(ColorHelper.getTextColor(this@SettingsActivity))
         }
+
         val rbWeekly = RadioButton(this).apply {
             text = getString(R.string.frequency_weekly)
             id = View.generateViewId()
             setTextColor(ColorHelper.getTextColor(this@SettingsActivity))
         }
+
         val rbMonthly = RadioButton(this).apply {
             text = getString(R.string.frequency_monthly)
             id = View.generateViewId()
             setTextColor(ColorHelper.getTextColor(this@SettingsActivity))
         }
+
         rgFreq.addView(rbDaily)
         rgFreq.addView(rbWeekly)
         rgFreq.addView(rbMonthly)
+
         when (frequency) {
             "weekly" -> rbWeekly.isChecked = true
             "monthly" -> rbMonthly.isChecked = true
             else -> rbDaily.isChecked = true
         }
+
         freqContainer.addView(rgFreq)
+
         swEnable.setOnCheckedChangeListener { _, isChecked ->
             freqContainer.visibility = if (isChecked) View.VISIBLE else View.GONE
         }
+
         freqContainer.addView(TextView(this).apply {
             text = getString(R.string.backup_location)
             alpha = 0.7f
             setPadding(0, 16.dpToPx(), 0, 4.dpToPx())
             setTextColor(ColorHelper.getTextColor(this@SettingsActivity))
         })
-        val currentFolder = java.io.File(getExternalFilesDir(null), "backups")
-        val tvPath = TextView(this).apply {
-            text = currentFolder.absolutePath
-            textSize = 12f
-            alpha = 0.6f
-            setPadding(8.dpToPx(), 8.dpToPx(), 8.dpToPx(), 8.dpToPx())
-            background = android.graphics.drawable.ColorDrawable(0x11000000)
-            setTextColor(ColorHelper.getTextColor(this@SettingsActivity))
+
+        val savedTreeUri = sp.getString("auto_backup_tree_uri", null)
+        val locationText = if (savedTreeUri.isNullOrBlank()) {
+            getString(R.string.auto_backup_default_location)
+        } else {
+            android.provider.DocumentsContract.getTreeDocumentId(Uri.parse(savedTreeUri))
+                .substringAfterLast(':')
+                .ifBlank { getString(R.string.auto_backup_selected_location) }
         }
-        freqContainer.addView(tvPath)
+
+        freqContainer.addView(TextView(this).apply {
+            text = locationText
+            textSize = 12f
+            alpha = 0.7f
+            setPadding(8.dpToPx(), 8.dpToPx(), 8.dpToPx(), 8.dpToPx())
+            setTextColor(ColorHelper.getTextColor(this@SettingsActivity))
+        })
+
+        freqContainer.addView(Button(this).apply {
+            text = getString(R.string.choose_auto_backup_folder)
+            isAllCaps = false
+            setOnClickListener {
+                autoBackupFolderLauncher.launch(
+                    savedTreeUri?.let { Uri.parse(it) }
+                )
+            }
+        })
+
         val backupsLabel = TextView(this).apply {
             text = getString(R.string.action_restore_auto)
             setPadding(0, 24.dpToPx(), 0, 8.dpToPx())
@@ -2421,35 +2712,84 @@ private var pendingPdfSelections: BooleanArray? = null
         }
         layout.addView(backupsLabel)
         val backups = BackupHelper.getAutoBackups(this)
-        if (backups.isEmpty()) {
-            layout.addView(TextView(this).apply {
-                text = getString(R.string.no_backups_found)
-                alpha = 0.5f
-                setTextColor(ColorHelper.getTextColor(this@SettingsActivity))
-            })
-        } else {
-            backups.forEach { file ->
-                val btn = Button(this, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
-                    text = file.name
-                    isAllCaps = false
-                    setTextColor(ColorHelper.getBtnColor(this@SettingsActivity))
-                    setOnClickListener {
-                        AlertDialog.Builder(this@SettingsActivity)
-                            .setTitle("Restore backup?")
-                            .setMessage("Current data will be replaced.")
-                            .setPositiveButton("Restore") { _, _ ->
-                                BackupHelper.restoreBackup(this@SettingsActivity, file.inputStream())
-                                Toast.makeText(this@SettingsActivity, R.string.backup_imported, Toast.LENGTH_SHORT).show()
-                                recreate()
-                            }
-                            .setNegativeButton(R.string.cancel, null)
-                            .show()
-                            .let { ColorHelper.styleAlertDialog(it, this@SettingsActivity) }
+        val treeUriText = sp.getString("auto_backup_tree_uri", null)
+        val cloudBackups = BackupHelper.listAutoBackupDocuments(this)
+
+        if (!treeUriText.isNullOrBlank()) {
+            if (cloudBackups.isEmpty()) {
+                layout.addView(TextView(this).apply {
+                    text = getString(R.string.no_backups_found)
+                    alpha = 0.5f
+                    setTextColor(ColorHelper.getTextColor(this@SettingsActivity))
+                })
+            } else {
+                cloudBackups.forEach { backup ->
+                    val button = Button(this, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
+                        text = backup.name
+                        isAllCaps = false
+                        setTextColor(ColorHelper.getBtnColor(this@SettingsActivity))
+                        setOnClickListener {
+                            AlertDialog.Builder(this@SettingsActivity)
+                                .setTitle(R.string.restore_auto_backup_title)
+                                .setMessage(R.string.restore_auto_backup_message)
+                                .setPositiveButton(R.string.restore) { _, _ ->
+                                    contentResolver.openInputStream(backup.uri)?.use { input ->
+                                        BackupHelper.restoreBackup(this@SettingsActivity, input)
+                                    }
+                                    Toast.makeText(
+                                        this@SettingsActivity,
+                                        R.string.backup_imported,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    recreate()
+                                }
+                                .setNegativeButton(R.string.cancel, null)
+                                .show()
+                                .let { ColorHelper.styleAlertDialog(it, this@SettingsActivity) }
+                        }
                     }
+                    layout.addView(button)
                 }
-                layout.addView(btn)
+            }
+        } else {
+            val localBackups = BackupHelper.getAutoBackups(this)
+            if (localBackups.isEmpty()) {
+                layout.addView(TextView(this).apply {
+                    text = getString(R.string.no_backups_found)
+                    alpha = 0.5f
+                    setTextColor(ColorHelper.getTextColor(this@SettingsActivity))
+                })
+            } else {
+                localBackups.forEach { file ->
+                    val button = Button(this, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
+                        text = file.name
+                        isAllCaps = false
+                        setTextColor(ColorHelper.getBtnColor(this@SettingsActivity))
+                        setOnClickListener {
+                            AlertDialog.Builder(this@SettingsActivity)
+                                .setTitle(R.string.restore_auto_backup_title)
+                                .setMessage(R.string.restore_auto_backup_message)
+                                .setPositiveButton(R.string.restore) { _, _ ->
+                                    file.inputStream().use { input ->
+                                        BackupHelper.restoreBackup(this@SettingsActivity, input)
+                                    }
+                                    Toast.makeText(
+                                        this@SettingsActivity,
+                                        R.string.backup_imported,
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    recreate()
+                                }
+                                .setNegativeButton(R.string.cancel, null)
+                                .show()
+                                .let { ColorHelper.styleAlertDialog(it, this@SettingsActivity) }
+                        }
+                    }
+                    layout.addView(button)
+                }
             }
         }
+
         val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.auto_backup_settings)
             .setView(layout)
